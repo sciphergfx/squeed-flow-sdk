@@ -362,9 +362,16 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
         const nodeLabel = isParentContainer
           && node.data.type !== "prompt" ? (node.data.label ?? node.data.headerTitle ?? "Container")
           : undefined;
-        const ViewComponent = node.data.type === "prompt" ? Views.prompt : isParentContainer
-          ? Views.parentContainer
-          : Views[node.data.type] || Views.text;
+        const resolveView = (views: typeof DefaultViews) =>
+          node.data.type === "prompt"
+            ? views.prompt
+            : isParentContainer
+              ? views.parentContainer
+              : views[node.data.type] || views.text;
+        const DefaultView = resolveView(DefaultViews);
+        const ViewComponent = resolveView(Views);
+        // Custom views may wrap the default rendering instead of replacing it.
+        const isCustomView = ViewComponent !== DefaultView;
         const FillComponent = config.customViews?.fillNode ?? ViewComponent;
         const edgeData = edgeBySource.get(node.data.id);
         const viewProps = {
@@ -395,6 +402,7 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
           element: (
             <ViewComponent
               {...viewProps}
+              {...(isCustomView ? { renderNode: DefaultView } : {})}
               key={`${node.data.id}-${themeColor}`}
             />
           ),
@@ -405,7 +413,9 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
                 {...viewProps}
                 {...(config.customViews?.fillNode
                   ? { renderNode: ViewComponent }
-                  : {})}
+                  : isCustomView
+                    ? { renderNode: DefaultView }
+                    : {})}
                 data={{
                   ...node.data,
                   viewProps: fillRadiusEditedIds.has(node.data.id)
@@ -996,6 +1006,7 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
             callbacks.onNodeViewToggle?.(id);
           }}
           selectedNodeIds={selectedNodeIds}
+          selectedEdgeId={selectedEdgeId}
           edgeMode={edgeMode}
           compactPropertyLayout={compactPropertyLayout}
           edgeType={config.edgeType}

@@ -299,7 +299,11 @@ export interface FlowDiagramConfig {
   /** Built-in node/edge selection toolbars (bottom bar swaps to them on select). `false` disables. */
   selectionToolbar?: SelectionToolbarConfig | false;
   /** Custom views: objectView, arrayView, text, parentContainer; jsxContent receives JsxContentRendererProps. */
-  customViews?: Record<string, React.ComponentType<any>>;
+  /**
+   * Views keyed by node type. A view that only wraps the default rendering can
+   * declare `wrapsDefault` so the toolbar keeps its type-view switch.
+   */
+  customViews?: Record<string, React.ComponentType<any> & { wrapsDefault?: boolean }>;
   /** Disable built-in keyboard shortcuts (Z/M/D) when the consumer handles its own */
   disableKeyboardShortcuts?: boolean;
   /** Externally controlled zoom mode (overrides internal state when provided) */

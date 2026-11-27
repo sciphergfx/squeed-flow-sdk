@@ -594,14 +594,14 @@ export function NodeTools({
   ).filter((choice) => choice.view !== "prompt" || !!callbacks.onPromptSubmit);
   const customTypeView = ids.some((id) => {
     const node = nodeById.get(id)?.data;
+    const customView = node ? config.customViews?.[node.type] : undefined;
+    // Views that only wrap the default renderer keep the type-view switch.
+    const wrapsDefault = customView?.wrapsDefault === true;
     return (
       node &&
       (parentIds.has(id) ||
         node.config?.parentContainer ||
-        Object.prototype.hasOwnProperty.call(
-          config.customViews ?? {},
-          node.type,
-        ))
+        (!!customView && !wrapsDefault))
     );
   });
   const collapsed = data?.config?.collapsed;

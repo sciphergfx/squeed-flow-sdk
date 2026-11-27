@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
   FlowDiagramConfig,
@@ -69,6 +69,7 @@ export interface EdgeViewProps {
   /** Arrow drawn at the source end instead of the target */
   inverted?: boolean;
   loopIndex?: number;
+  selected?: boolean;
   onSelect?: (id: string) => void;
 }
 
@@ -105,6 +106,7 @@ function EdgeView({
   animated,
   inverted,
   loopIndex = 0,
+  selected = false,
   onSelect,
 }: EdgeViewProps) {
   const icon = edgeData?.icon;
@@ -303,7 +305,8 @@ function EdgeView({
   const validationColor = validationIssue?.startsWith("Unverified:")
     ? "#b45309"
     : "#dc2626";
-  const displayColor = validationIssue ? validationColor : color;
+  const [hovered, setHovered] = useState(false);
+  const displayColor = hovered || selected ? "#3b82f6" : validationIssue ? validationColor : color;
   const validationEl = validationIssue ? (
     <g
       className="flow-sdk-edge-validation"
@@ -466,7 +469,7 @@ function EdgeView({
           className={reveal ? "flow-sdk-edge-reveal-end" : undefined}
           d={geo.arrow}
           fill={
-            validationIssue ? validationColor : (connectorColor ?? displayColor)
+            hovered || selected ? "#3b82f6" : validationIssue ? validationColor : (connectorColor ?? displayColor)
           }
         />
       )}
@@ -479,6 +482,8 @@ function EdgeView({
         d={geo.d}
         fill="none"
         stroke="transparent"
+        onPointerEnter={() => setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
       />
     </g>
   );

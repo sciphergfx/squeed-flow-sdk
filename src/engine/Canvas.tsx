@@ -149,6 +149,7 @@ export interface CanvasProps {
   onContainerSelect?: (id: string, modifiers?: NodeSelectionModifiers) => void;
   onContainerCollapse?: (id: string) => void;
   selectedNodeIds?: readonly string[];
+  selectedEdgeId?: string | null;
   onEdgeDraw?: (
     sourceId: string,
     targetId: string,
@@ -2437,6 +2438,7 @@ function Canvas(props: CanvasProps) {
                     animated={e.animated && !isPerformanceMode}
                     inverted={e.inverted}
                     loopIndex={loopIndex.get(e.id) ?? 0}
+                    selected={e.id === props.selectedEdgeId}
                     onSelect={onEdgeSelect}
                   />
                 );
