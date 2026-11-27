@@ -110,6 +110,7 @@ function EdgeView({
   onSelect,
 }: EdgeViewProps) {
   const icon = edgeData?.icon;
+  const [hovered, setHovered] = useState(false);
   const labelFontSize = propertyMode ? LABEL_FONT_SIZE : NODE_LABEL_FONT_SIZE;
   const {
     lines,
@@ -305,7 +306,6 @@ function EdgeView({
   const validationColor = validationIssue?.startsWith("Unverified:")
     ? "#b45309"
     : "#dc2626";
-  const [hovered, setHovered] = useState(false);
   const displayColor = hovered || selected ? "#3b82f6" : validationIssue ? validationColor : color;
   const validationEl = validationIssue ? (
     <g

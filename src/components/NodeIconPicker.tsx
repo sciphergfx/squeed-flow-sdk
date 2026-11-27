@@ -30,12 +30,15 @@ export function NodeIconPicker({
   value,
   open: requestedOpen,
   onOpenChange,
+  onSelect,
 }: {
   nodeId?: string;
   edgeId?: string;
   value?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Reports the chosen icon instead of writing it to a node or edge. */
+  onSelect?: (icon: string) => void;
 }) {
   const { callbacks, readOnly, themeColor, colorMode } =
     useFlowDiagramContext();
@@ -107,7 +110,8 @@ export function NodeIconPicker({
   }, [requestedOpen, readOnly, value]);
   const pick = (icon: string) => {
     if (readOnly) return;
-    if (edgeId) callbacks.onEdgeIconChange?.(edgeId, icon);
+    if (onSelect) onSelect(icon);
+    else if (edgeId) callbacks.onEdgeIconChange?.(edgeId, icon);
     else if (nodeId) callbacks.onNodeIconChange?.(nodeId, icon);
     onOpenChange?.(false);
     dialog.current?.close();
