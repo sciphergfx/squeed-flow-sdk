@@ -85,19 +85,38 @@ export function PromptNodeView(props: FlowDiagramNode) {
         overscrollBehavior: "contain",
       }}
       contentPlainText
-      contentPlaceholder="How can I assist you?"
-      surfaceOverlay={running ? <LoadingBorder active label="Prompt running" /> : undefined}
+      contentPlaceholder={
+        config.nodePlaceholder?.(props.data.id, props.data) ||
+        "Ask Squeed to build or change this canvas…"
+      }
+      surfaceOverlay={
+        running ? <LoadingBorder active label="Prompt running" /> : undefined
+      }
       headerOverlay={
         budgetPct !== undefined ? (
-          <Box position="relative" h="0" flexShrink={0} aria-hidden="true" data-prompt-budget="">
-            <Box position="absolute" left="0" right="0" top="-1px" h="2px" bg={colors.highlightColor}>
+          <Box
+            position="relative"
+            h="0"
+            flexShrink={0}
+            aria-hidden="true"
+            data-prompt-budget=""
+          >
+            <Box
+              position="absolute"
+              left="0"
+              right="0"
+              top="-1px"
+              h="2px"
+              bg={colors.highlightColor}
+            >
               <Box
                 className="flow-sdk-edge-trace"
                 h="100%"
                 width={`${budgetPct}%`}
                 style={{
                   animation: "none",
-                  backgroundImage: "repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 12px)",
+                  backgroundImage:
+                    "repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 12px)",
                   color: colors.hextextColor,
                   opacity: 0.75,
                 }}
