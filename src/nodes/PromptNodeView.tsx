@@ -87,7 +87,7 @@ export function PromptNodeView(props: FlowDiagramNode) {
       contentPlainText
       contentPlaceholder={
         config.nodePlaceholder?.(props.data.id, props.data) ||
-        "Ask Squeed to build or change this canvas…"
+        "How can I assist you?"
       }
       surfaceOverlay={
         running ? <LoadingBorder active label="Prompt running" /> : undefined
