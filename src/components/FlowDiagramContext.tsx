@@ -177,13 +177,16 @@ export function FlowDiagramProvider({
   const [localNodeViewModes, setLocalNodeViewModes] = useState<
     Record<string, NodeViewMode>
   >({});
-  const nodeViewModes = config.nodeViewModes ?? localNodeViewModes;
+  // Host-provided modes are defaults; toolbar toggles stay effective because
+  // local changes are layered on top.
+  const nodeViewModes = { ...config.nodeViewModes, ...localNodeViewModes };
   const iconLabelNodes = [...dataValue.nodeById.values()].filter(
     (node) =>
       dataValue.parentIds.has(node.data.id) ||
       node.data.config?.parentContainer ||
       node.data.type === "objectView" ||
-      node.data.type === "arrayView",
+      node.data.type === "arrayView" ||
+      node.data.type === "grid",
   );
   const allNodesIconLabel =
     !!iconLabelNodes.length &&

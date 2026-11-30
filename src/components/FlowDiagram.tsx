@@ -162,8 +162,10 @@ function FlowDiagramContent({
     useState<import("../core/forms").FormSchema>();
   const [allNodesIconLabel, setAllNodesIconLabel] = useState(false);
   const formSchema = config.formSchema ?? localFormSchema;
+  // Resolve `$state` references even without bound forms: an unresolved
+  // reference is a plain object, which React cannot render (project previews).
   const displayJson = useMemo(
-    () => (json && forms ? resolveStateView(json, forms.state) : json),
+    () => (json ? resolveStateView(json, forms?.state ?? {}) : json),
     [json, forms?.state],
   );
 
