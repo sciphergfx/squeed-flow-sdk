@@ -10,8 +10,7 @@ export function useNodeViewActions() {
   return {
     allNodesIconLabel,
     setAllNodesIconLabel,
-    // Collapse all wins over any per-node mode (prompt/response included).
-    getNodeViewMode: (nodeId: string) => (allNodesIconLabel ? "icon-label" : nodeViewModes[nodeId] ?? "default"),
+    getNodeViewMode: (nodeId: string) => nodeViewModes[nodeId] ?? "default",
     showNodeProperties: (nodeId: string) =>
       setNodeViewMode(nodeId, "properties"),
     restoreNodeView: (nodeId: string) => setNodeViewMode(nodeId, "default"),

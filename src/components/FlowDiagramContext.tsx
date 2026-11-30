@@ -186,7 +186,8 @@ export function FlowDiagramProvider({
       node.data.config?.parentContainer ||
       node.data.type === "objectView" ||
       node.data.type === "arrayView" ||
-      node.data.type === "grid",
+      node.data.type === "grid" ||
+      node.data.type === "prompt",
   );
   const allNodesIconLabel =
     !!iconLabelNodes.length &&
@@ -510,8 +511,7 @@ export function FlowDiagramProvider({
       setAllNodesIconLabel: (enabled) => {
         if (!enabled)
           for (const [id, mode] of Object.entries(nodeViewModes))
-            if (mode === "icon-label" && !dataValue.nodeById.has(id))
-              setNodeViewMode(id, "default");
+            if (mode === "icon-label") setNodeViewMode(id, "default");
         for (const node of iconLabelNodes) {
           if (
             dataValue.parentIds.has(node.data.id) ||
@@ -520,14 +520,8 @@ export function FlowDiagramProvider({
             if (!readOnly && !!node.data.config?.collapsed !== enabled)
               callbacks.onNodeCollapse?.(node.data.id, enabled);
           } else
-            setNodeViewMode(
-              node.data.id,
-              enabled
-                ? "icon-label"
-                : node.data.config?.labelBelow
-                  ? "properties"
-                  : "default",
-            );
+            // Expand-all restores the full node body for every node.
+            setNodeViewMode(node.data.id, enabled ? "icon-label" : "default");
         }
         callbacks.onAllNodesIconLabelChange?.(enabled);
       },
