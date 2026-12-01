@@ -109,10 +109,10 @@ export function NodeFormPopover({
   width?: number;
 }) {
   const { background, border, colorText } = useCustomColors();
-  const { colorMode } = useFlowDiagramContext();
+  const { colorMode, config } = useFlowDiagramContext();
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const { data, schema, bindings } = useContext(FormDocumentContext);
+  const { data, schema, bindings, structured } = useContext(FormDocumentContext);
   const available =
     children !== undefined ||
     !!(
@@ -224,7 +224,12 @@ export function NodeFormPopover({
                   data-form-scroll=""
                   style={height ? { flex: 1 } : undefined}
                 >
-                  {children ?? <NodeForm nodeAddress={nodeAddress} />}
+                  {children ?? (
+                    <NodeForm
+                      nodeAddress={nodeAddress}
+                      structured={!!config.formDrillDown}
+                    />
+                  )}
                 </FormContent>
               </>
             )}

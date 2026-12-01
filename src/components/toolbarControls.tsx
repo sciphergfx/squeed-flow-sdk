@@ -190,6 +190,7 @@ export function ToolbarSelect({
         children: ReactNode;
         disabled?: boolean;
         description?: string;
+        badge?: string;
       };
       return {
         value: String(props.value),
@@ -198,6 +199,7 @@ export function ToolbarSelect({
             ? startCase(props.children)
             : props.children,
         description: props.description,
+        badge: props.badge,
         disabled: props.disabled,
       };
     });
@@ -466,7 +468,27 @@ export function ToolbarSelect({
               }}
             >
               <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-                <span style={{ flexShrink: 0 }}>{option.label}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ flexShrink: 0 }}>{option.label}</span>
+                  {option.badge && (
+                    <span
+                      data-option-badge=""
+                      style={{
+                        flexShrink: 0,
+                        fontSize: 10,
+                        lineHeight: 1.4,
+                        padding: "1px 6px",
+                        borderRadius: 999,
+                        border: "1px solid currentColor",
+                        opacity: 0.8,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.04em",
+                      }}
+                    >
+                      {option.badge}
+                    </span>
+                  )}
+                </span>
                 {option.description && (
                   <span
                     style={{

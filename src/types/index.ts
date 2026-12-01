@@ -239,6 +239,8 @@ export interface FlowDiagramConfig {
   disableAnimations?: boolean;
   edgeReveal?: { durationMs?: number; paused?: boolean; revealNodes?: boolean };
   formSchema?: import("../core/forms").FormSchema;
+  /** Open a nested form value (search icon) inside the same popover with Back, instead of closing and focusing the node. */
+  formDrillDown?: boolean;
   spacing?: NodeSpacing;
   edgeRadius?: number;
   backgroundVariant?: BackgroundVariant;

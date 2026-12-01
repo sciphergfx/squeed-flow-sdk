@@ -586,7 +586,12 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
       if (
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
-        target.isContentEditable
+        target.isContentEditable ||
+        // Forms and panels own their keys: Backspace/Delete must edit text,
+        // never delete the selected node behind them.
+        !!target.closest?.(
+          "select, dialog, [role='dialog'], [data-form-field], [data-form-select], [data-runtime-binding]",
+        )
       )
         return;
 

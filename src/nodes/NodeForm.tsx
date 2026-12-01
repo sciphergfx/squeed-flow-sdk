@@ -16,6 +16,7 @@ import {
   PiCaretDown,
   PiCheck,
   PiFile,
+  PiLink,
   PiPlus,
   PiTrash,
   PiUploadSimple,
@@ -528,6 +529,7 @@ function InlineEntries({
           <textarea
             style={{ flex: 1, minWidth: 0 }}
             aria-label={`${label} item ${index + 1}`}
+            placeholder="Item"
             rows={2}
             value={typeof item === "string" ? item : JSON.stringify(item, null, 2)}
             disabled={disabled}
@@ -596,6 +598,7 @@ function Field({
   const uploadInput = useRef<HTMLInputElement>(null);
   const uploadController = useRef<AbortController>();
   const [uploading, setUploading] = useState(false);
+  const [bindingOpen, setBindingOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [newItem, setNewItem] = useState("");
   const [remote, setRemote] = useState<{
@@ -921,37 +924,56 @@ function Field({
           {label}
           {required ? " *" : ""}
         </label>
-        {property.optional && value !== undefined && (
-          <button
-            type="button"
-            aria-label={`Reset ${label}`}
-            title={`Reset ${label}`}
-            disabled={disabled || uploading}
-            style={{
-              width: 24,
-              height: 24,
-              padding: 0,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              border: 0,
-              background: "transparent",
-              color: "inherit",
-            }}
-            onClick={() => commit(undefined)}
-          >
-            <PiArrowCounterClockwise size={14} />
-          </button>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          {!!references?.length && control !== "upload" && (
+            <ToolbarIconButton
+              aria-label={`Bind ${label}`}
+              title={`Bind ${label}`}
+              aria-pressed={bindingOpen}
+              icon={<PiLink size={14} />}
+              size="xs"
+              variant="ghost"
+              disabled={disabled}
+              onClick={() => setBindingOpen((current) => !current)}
+            />
+          )}
+          {property.optional && value !== undefined && (
+            <button
+              type="button"
+              aria-label={`Reset ${label}`}
+              title={`Reset ${label}`}
+              disabled={disabled || uploading}
+              style={{
+                width: 24,
+                height: 24,
+                padding: 0,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+                border: 0,
+                background: "transparent",
+                color: "inherit",
+              }}
+              onClick={() => commit(undefined)}
+            >
+              <PiArrowCounterClockwise size={14} />
+            </button>
+          )}
+        </div>
       </div>
-      {!!references?.length && !structured && control !== "upload" && (
+      {!!references?.length && control !== "upload" && (
         <RuntimeBindingEditor
           label={label}
           value={value}
           references={references}
           disabled={disabled}
-          onChange={commit}
+          open={bindingOpen}
+          onSubmit={(next) => {
+            commit(next);
+            setBindingOpen(false);
+          }}
+          onCancel={() => setBindingOpen(false)}
         />
       )}
       {control === "upload" ? (
@@ -1072,7 +1094,19 @@ function Field({
           </div>
           {uploading && <span role="status">Uploading...</span>}
         </div>
-      ) : runtimeBound ? null : control === "select" ? (
+      ) : runtimeBound && control !== "input" && control !== "textarea" ? (
+        <span
+          data-runtime-bound=""
+          style={{
+            display: "block",
+            fontFamily: "monospace",
+            overflowWrap: "anywhere",
+            opacity: 0.85,
+          }}
+        >
+          {String(value)}
+        </span>
+      ) : control === "select" ? (
         <div data-form-select="">
           <ToolbarSelect
             {...props}
@@ -1127,6 +1161,35 @@ function Field({
           ) : pillsEmpty ? (
             multiple && itemKind === "string" ? (
               <>
+                {(dynamic || !!options?.length) && (
+                  <span data-form-select="" style={{ display: "block", width: "100%" }}>
+                    <ToolbarSelect
+                      aria-label={`Add ${label}`}
+                      disabled={disabled}
+                      labelCase="preserve"
+                      value=""
+                      onValueChange={(next) => {
+                        const option = options[Number(next)];
+                        const current = Array.isArray(value) ? value : [];
+                        if (option && !current.some((item) => item === option.value))
+                          commit([...current, option.value]);
+                      }}
+                    >
+                      <option value="" disabled>
+                        {options?.length
+                          ? `Select ${label.toLowerCase()}`
+                          : loading
+                            ? "Loading…"
+                            : `No ${label.toLowerCase()} found`}
+                      </option>
+                      {options.map((option, index) => (
+                        <option key={index} value={index}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </ToolbarSelect>
+                  </span>
+                )}
                 {(Array.isArray(value) ? value : []).map(
                   (item: unknown, index: number) => (
                     <span

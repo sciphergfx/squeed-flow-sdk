@@ -8,39 +8,77 @@ export interface RuntimePart {
   text: string;
   paths: string[];
   fallback?: string;
+  /** Joins path i+1 to the chain: "or" (||) or "and" (&&). */
+  connectors?: ("or" | "and")[];
+  /** Conditional text: conditions joined by their connectors. */
+  conditions?: RuntimeCondition[];
+}
+
+export interface RuntimeCondition {
+  path: string;
+  /** ==, ===, !=, !==, >, >=, <, <=, contains, not contains */
+  operator: string;
+  value: string;
+  /** Compare against a reference instead of the literal `value`. */
+  valuePath?: string;
+  /** Joins this row to the previous one. */
+  connector: "and" | "or";
 }
 
 export interface RuntimeBindingValue {
   mode: "reference" | "condition" | "template" | "json";
   parts: RuntimePart[];
-  comparison: string;
+  conditions: RuntimeCondition[];
   fields: { key: string; parts: RuntimePart[] }[];
 }
 
 export const runtimePart = (
   kind: RuntimePart["kind"] = "reference",
 ): RuntimePart => ({ kind, text: "", paths: [""] });
-const validPath = (path: string) =>
-  /^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*|\.\d+)+$/.test(path) &&
-  !path
+/** `items[0].id` and `items.0.id` name the same value at runtime. */
+const normalizePath = (path: string) => path.replace(/\[(\d+)\]/g, ".$1");
+
+const validPath = (rawPath: string) =>
+  /^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*|\.[0-9]+)+$/.test(normalizePath(rawPath)) &&
+  !normalizePath(rawPath)
     .split(".")
     .some((key) => ["__proto__", "constructor", "prototype"].includes(key));
+
 
 export function serializeRuntimeBinding(
   value: RuntimeBindingValue,
   references: readonly RuntimeReference[],
 ): string {
   const allowed = new Set(references.map((reference) => reference.path));
+  // A path under an offered reference is allowed too, e.g.
+  // `steps.whoami.result.login` from `steps.whoami.result`: step outputs have
+  // no declared shape, so sub-paths cannot be listed up front.
+  const allowedPath = (path: string) => {
+    const normalized = normalizePath(path);
+    return (
+      allowed.has(path) ||
+      allowed.has(normalized) ||
+      [...allowed].some((base) =>
+        normalized.startsWith(`${normalizePath(base)}.`),
+      )
+    );
+  };
   const referenceText = (part: RuntimePart) => {
     if (
       !part.paths.length ||
-      part.paths.some((path) => !validPath(path) || !allowed.has(path))
+      part.paths.some((path) => !validPath(path) || !allowedPath(path))
     )
       throw new Error("Choose an available reference.");
-    return [
-      ...part.paths,
-      ...(part.fallback === undefined ? [] : [JSON.stringify(part.fallback)]),
-    ].join(" || ");
+    const chain = part.paths
+      .map((path, index) =>
+        index === 0
+          ? path
+          : `${part.connectors?.[index - 1] === "and" ? "&&" : "||"} ${path}`,
+      )
+      .join(" ");
+    return part.fallback === undefined
+      ? chain
+      : `${chain} || ${JSON.stringify(part.fallback)}`;
   };
   const plainText = (text: string) => {
     if (text.includes("{{") || text.includes("}}"))
@@ -52,20 +90,46 @@ export function serializeRuntimeBinding(
       .map((part) => {
         if (part.kind === "text") return plainText(part.text);
         if (part.kind === "conditional") {
-          if (part.paths.length !== 1 || part.fallback !== undefined)
-            throw new Error("Choose one condition reference.");
-          return `{{#if ${referenceText(part)}}}${plainText(part.text)}{{/if}}`;
+          const rows = part.conditions ?? [];
+          if (!rows.length) throw new Error("Add a condition.");
+          const condition = rows
+            .map((row, index) => {
+              if (!validPath(row.path) || !allowedPath(row.path))
+                throw new Error("Choose an available reference.");
+              const target = row.valuePath
+                ? row.valuePath
+                : JSON.stringify(row.value ?? "");
+              const text = row.operator
+                ? `${row.path} ${row.operator} ${target}`
+                : row.path;
+              if (index === 0) return text;
+              return `${row.connector === "or" ? " || " : " && "}${text}`;
+            })
+            .join("");
+          return `{{#if ${condition}}}${plainText(part.text)}{{/if}}`;
         }
         return `{{${referenceText(part)}}}`;
       })
       .join("");
-  if (value.mode === "reference" || value.mode === "condition") {
+  if (value.mode === "condition") {
+    if (!value.conditions.length) throw new Error("Add a condition.");
+    return value.conditions
+      .map((condition, index) => {
+        if (!validPath(condition.path) || !allowedPath(condition.path))
+          throw new Error("Choose an available reference.");
+        const target = condition.valuePath
+          ? `{{${condition.valuePath}}}`
+          : JSON.stringify(condition.value);
+        const row = `{{${condition.path}}} ${condition.operator} ${target}`;
+        if (index === 0) return row;
+        return `${condition.connector === "or" ? " || " : " && "}${row}`;
+      })
+      .join("");
+  }
+  if (value.mode === "reference") {
     if (value.parts.length !== 1 || value.parts[0].kind !== "reference")
       throw new Error("Choose one reference binding.");
-    const result = render(value.parts);
-    return value.mode === "condition"
-      ? `${result} == ${JSON.stringify(value.comparison)}`
-      : result;
+    return render(value.parts);
   }
   if (value.mode === "json") {
     const keys = value.fields.map((field) => field.key);
@@ -85,6 +149,89 @@ export function serializeRuntimeBinding(
     );
   }
   return render(value.parts);
+}
+
+const CONDITION_OPERATORS = [
+  "not contains",
+  "contains",
+  "===",
+  "!==",
+  "==",
+  "!=",
+  ">=",
+  "<=",
+  ">",
+  "<",
+];
+
+/** `{{a}} == "x" && {{b}} != "y"` → rows; undefined when the text is not a chain. */
+function parseConditions(text: string): RuntimeCondition[] | undefined {
+  const pattern =
+    /\{\{\s*([^{}]+?)\s*\}\}\s*(not contains|contains|===|!==|==|!=|>=|<=|>|<)\s*(\{\{\s*([^{}]+?)\s*\}\}|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|-?\d+(?:\.\d+)?)\s*(&&|\|\||$)/g;
+  const conditions: RuntimeCondition[] = [];
+  let offset = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index !== offset) return undefined;
+    const path = match[1].trim();
+    if (!validPath(path) || !CONDITION_OPERATORS.includes(match[2]))
+      return undefined;
+    let value = match[3];
+    let valuePath: string | undefined;
+    if (value.startsWith("{{")) valuePath = (match[4] ?? "").trim();
+    else if (value.startsWith('"') || value.startsWith("'"))
+      value = value.slice(1, -1).replace(/\\(.)/g, "$1");
+    conditions.push({
+      path,
+      operator: match[2],
+      value: valuePath ? "" : value,
+      valuePath,
+      connector: conditions.length === 0 ? "and" : match[5] === "||" ? "or" : "and",
+    });
+    offset = match.index! + match[0].length;
+  }
+  if (!conditions.length || offset !== text.length) return undefined;
+  return conditions;
+}
+
+/** `a || b && c == "x"` → rows (no braces; used inside `{{#if}}`). */
+function parseNamedConditions(text: string): RuntimeCondition[] {
+  const rows: RuntimeCondition[] = [];
+  const segments = text.split(/\s*(\|\||&&)\s*/);
+  for (let index = 0; index < segments.length; index += 2) {
+    const row = segments[index].trim();
+    if (!row) return [];
+    const comparison = row.match(
+      /^([^\s]+)\s*(not contains|contains|===|!==|==|!=|>=|<=|>|<)\s*(\{\{\s*([^{}]+?)\s*\}\}|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|-?\d+(?:\.\d+)?)$/,
+    );
+    const connector = index === 0 ? "and" : segments[index - 1] === "||" ? "or" : "and";
+    if (!comparison) {
+      // `path == other.path` (bare reference on the right) is allowed too.
+      const bare = row.match(
+        /^([^\s]+)\s*(not contains|contains|===|!==|==|!=|>=|<=|>|<)\s*([^\s]+)$/,
+      );
+      if (bare && /[.[]/.test(bare[3])) {
+        rows.push({
+          path: bare[1],
+          operator: bare[2],
+          value: "",
+          valuePath: bare[3],
+          connector,
+        });
+        continue;
+      }
+      rows.push({ path: row, operator: "", value: "", connector });
+      continue;
+    }
+    const value = comparison[3];
+    rows.push({
+      path: comparison[1],
+      operator: comparison[2],
+      value: value.startsWith("{{") ? "" : value.replace(/^["']|["']$/g, ""),
+      valuePath: value.startsWith("{{") ? (comparison[4] ?? "").trim() : undefined,
+      connector,
+    });
+  }
+  return rows;
 }
 
 export async function parseRuntimeBinding(
@@ -109,13 +256,18 @@ export async function parseRuntimeBinding(
       throw new Error("Unsupported reference expression.");
     const part = runtimePart();
     part.paths = [];
+    part.connectors = [];
     const visit = (node: import("typescript").Expression) => {
       if (ts.isParenthesizedExpression(node)) return visit(node.expression);
       if (
         ts.isBinaryExpression(node) &&
-        node.operatorToken.kind === ts.SyntaxKind.BarBarToken
+        (node.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+          node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
       ) {
         visit(node.left);
+        part.connectors!.push(
+          node.operatorToken.kind === ts.SyntaxKind.BarBarToken ? "or" : "and",
+        );
         visit(node.right);
         return;
       }
@@ -150,11 +302,12 @@ export async function parseRuntimeBinding(
       if (expression.startsWith("#if ")) {
         const end = input.indexOf("{{/if}}", index + match[0].length);
         if (end < 0) throw new Error("Unclosed condition.");
-        parts.push({
-          ...fallbackPart(expression.slice(4)),
-          kind: "conditional",
-          text: input.slice(index + match[0].length, end),
-        });
+        const part = runtimePart("conditional");
+        part.text = input.slice(index + match[0].length, end);
+        part.conditions = parseNamedConditions(expression.slice(4).trim());
+        if (!part.conditions.length) throw new Error("Unsupported condition.");
+
+        parts.push(part);
         offset = end + 7;
       } else {
         parts.push(fallbackPart(expression));
@@ -168,7 +321,7 @@ export async function parseRuntimeBinding(
   const base: RuntimeBindingValue = {
     mode: "reference",
     parts: [runtimePart()],
-    comparison: "",
+    conditions: [],
     fields: [],
   };
   if (!text) return base;
@@ -191,35 +344,9 @@ export async function parseRuntimeBinding(
         };
     } catch {}
   }
+  const conditions = parseConditions(text);
+  if (conditions) return { ...base, mode: "condition", conditions };
   const parts = partsOf(text);
-  if (
-    parts.length === 2 &&
-    parts[0].kind === "reference" &&
-    parts[1].kind === "text"
-  ) {
-    const source = ts.createSourceFile(
-      "condition.ts",
-      `value ${parts[1].text}`,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TS,
-    );
-    const statement = source.statements[0];
-    if (
-      source.statements.length === 1 &&
-      ts.isExpressionStatement(statement) &&
-      ts.isBinaryExpression(statement.expression) &&
-      statement.expression.operatorToken.kind ===
-        ts.SyntaxKind.EqualsEqualsToken &&
-      ts.isStringLiteral(statement.expression.right)
-    )
-      return {
-        ...base,
-        mode: "condition",
-        parts: [parts[0]],
-        comparison: statement.expression.right.text,
-      };
-  }
   return {
     ...base,
     mode:
