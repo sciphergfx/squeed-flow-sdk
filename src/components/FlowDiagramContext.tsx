@@ -98,6 +98,11 @@ export function useFlowData() {
   return useContext(FlowDataContext);
 }
 
+/** Like useFlowDiagramContext but safe outside a provider (previews, tests). */
+export function useOptionalFlowDiagramContext() {
+  return useContext(FlowDiagramContext);
+}
+
 export function useFlowDiagramContext() {
   const ctx = useContext(FlowDiagramContext);
   if (!ctx)
@@ -509,9 +514,13 @@ export function FlowDiagramProvider({
     () => ({
       allNodesIconLabel,
       setAllNodesIconLabel: (enabled) => {
-        if (!enabled)
+        if (!enabled) {
+          // Expand every node, not only the ones driving the toggle state.
+          for (const node of dataValue.nodeById.values())
+            setNodeViewMode(node.data.id, "default");
           for (const [id, mode] of Object.entries(nodeViewModes))
             if (mode === "icon-label") setNodeViewMode(id, "default");
+        }
         for (const node of iconLabelNodes) {
           if (
             dataValue.parentIds.has(node.data.id) ||

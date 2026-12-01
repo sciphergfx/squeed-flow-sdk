@@ -1,6 +1,9 @@
 import { Box } from "@chakra-ui/react";
 import type { ComponentProps } from "react";
-import { useFlowDiagramContext } from "../components/FlowDiagramContext";
+import {
+  useFlowDiagramContext,
+  useOptionalFlowDiagramContext,
+} from "../components/FlowDiagramContext";
 import type { ContainerStyle } from "../engine/ContainerView";
 import { EDGE_LABEL_FONT_FAMILY } from "../engine/text";
 import { EditableLabel } from "./EditableLabel";
@@ -14,7 +17,16 @@ import { PromptNodeView } from "./PromptNodeView";
 const text = (props) => (
   <CompactObjectView {...props} renderCompact={NodeText} />
 );
-const arrayView = (props) => <CompactObjectView {...props} />;
+// Compiled steps default to the compact view; the toolbar toggle sets a
+// per-node mode, so honour it and open the full body instead.
+const arrayView = (props) => {
+  const mode = useOptionalFlowDiagramContext()?.nodeViewModes?.[props.data.id];
+  return mode === "default" || mode === "properties" ? (
+    <ObjectNodeView {...props} />
+  ) : (
+    <CompactObjectView {...props} />
+  );
+};
 const ParentContainerView = ({
   containerStyle,
   ...props
