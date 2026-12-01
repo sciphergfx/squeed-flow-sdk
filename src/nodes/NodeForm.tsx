@@ -1123,7 +1123,9 @@ function Field({
           >
             <option value={-1} disabled>
               {value !== undefined && value !== ""
-                ? String(value)
+                ? /^resource_|%5B%22/.test(String(value))
+                  ? "Bound configuration"
+                  : String(value)
                 : placeholder}
             </option>
             {options?.map((option, index) => (
