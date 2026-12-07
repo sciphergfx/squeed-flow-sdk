@@ -199,9 +199,7 @@ export function FlowDiagramProvider({
     iconLabelNodes.every((node) =>
       dataValue.parentIds.has(node.data.id) || node.data.config?.parentContainer
         ? !!node.data.config?.collapsed
-        : nodeViewModes[node.data.id] === "icon-label" ||
-          (node.data.config?.labelBelow &&
-            nodeViewModes[node.data.id] !== "properties"),
+        : nodeViewModes[node.data.id] === "icon-label",
     );
   const [localSpacing, setSpacing] = useState<NodeSpacing>("normal");
   const [localEdgeRadius, setEdgeRadius] = useState<number>();
@@ -521,7 +519,7 @@ export function FlowDiagramProvider({
           for (const [id, mode] of Object.entries(nodeViewModes))
             if (mode === "icon-label") setNodeViewMode(id, "default");
         }
-        for (const node of iconLabelNodes) {
+        for (const node of dataValue.nodeById.values()) {
           if (
             dataValue.parentIds.has(node.data.id) ||
             node.data.config?.parentContainer
