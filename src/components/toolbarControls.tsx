@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { PiCaretUp, PiCheck, PiXLight } from "react-icons/pi";
+import { FiSearch } from "react-icons/fi";
 import { getInteractionSurface } from "../theme/interactionShadow";
 import { useCustomColors } from "../theme/useCustomColors";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
@@ -96,6 +97,7 @@ export function ToolbarSelect({
   open: requestedOpen,
   onOpenChange,
   labelCase = "title",
+  filterable = false,
   "aria-label": label,
   ...triggerProps
 }: {
@@ -113,6 +115,7 @@ export function ToolbarSelect({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   labelCase?: "title" | "preserve";
+  filterable?: boolean;
   "aria-label": string;
 } & Pick<
   React.ComponentProps<"button">,
@@ -125,6 +128,7 @@ export function ToolbarSelect({
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const remember = useRecentToolbarAction(
     <ToolbarSelect
       value={value}
@@ -177,6 +181,7 @@ export function ToolbarSelect({
     const toggle = (event: Event) => {
       const next = (event as ToggleEvent).newState === "open";
       setOpen(next);
+      if (!next) setQuery("");
       onOpenChange?.(next);
     };
     panel.addEventListener("toggle", toggle);
@@ -206,7 +211,21 @@ export function ToolbarSelect({
   // Dividers only make sense for rich (title + subtitle) lists such as
   // integration endpoints; plain option lists stay borderless.
   const divided = options.some((option) => option.description);
-  const close = () => menu.current?.hidePopover();
+  const searchable = filterable && !popupContent;
+  const visible =
+    searchable && query.trim()
+      ? options.filter((option) =>
+          [option.label, option.description]
+            .map((value) => (typeof value === "string" ? value : ""))
+            .join(" ")
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+        )
+      : options;
+  const close = () => {
+    setQuery("");
+    menu.current?.hidePopover();
+  };
   const position = () => {
     const anchor = trigger.current?.getBoundingClientRect();
     const panel = menu.current;
@@ -226,6 +245,15 @@ export function ToolbarSelect({
       panel.style.maxHeight = `${Math.max(60, below, above)}px`;
       const bounds = panel.getBoundingClientRect();
       panel.style.left = `${Math.max(12, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 12))}px`;
+      panel.style.top = `${Math.max(12, bounds.height <= below ? anchor.bottom + 4 : anchor.top - bounds.height - 4)}px`;
+      return;
+    }
+    if (trigger.current?.closest("dialog")) {
+      const below = window.innerHeight - anchor.bottom - 16;
+      const above = anchor.top - 16;
+      panel.style.maxHeight = `${Math.max(60, below, above)}px`;
+      const bounds = panel.getBoundingClientRect();
+      panel.style.left = `${Math.max(12, Math.min(anchor.left, window.innerWidth - bounds.width - 12))}px`;
       panel.style.top = `${Math.max(12, bounds.height <= below ? anchor.bottom + 4 : anchor.top - bounds.height - 4)}px`;
       return;
     }
@@ -257,10 +285,9 @@ export function ToolbarSelect({
       delete menu.current.dataset.flowPanelMoved;
     menu.current?.showPopover();
     position();
-    if (popupContent) {
-      menu.current
-        ?.querySelector<HTMLInputElement>("input")
-        ?.focus({ preventScroll: true });
+    const input = menu.current?.querySelector<HTMLInputElement>("input");
+    if (input) {
+      input.focus({ preventScroll: true });
       return;
     }
     const items = menu.current?.querySelectorAll<HTMLButtonElement>(
@@ -389,6 +416,11 @@ export function ToolbarSelect({
           ),
         }}
         onKeyDown={(event) => {
+          if (
+            event.target instanceof HTMLInputElement &&
+            !["Escape", "ArrowDown", "ArrowUp"].includes(event.key)
+          )
+            return;
           if (popupContent && !["Escape", "Tab"].includes(event.key)) return;
           const items = [
             ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
@@ -432,8 +464,44 @@ export function ToolbarSelect({
         }}
       >
         {draggable && pinned && <PanelDragHandle label={label} />}
-        {popupContent ??
-          options.map((option) => (
+        {popupContent ?? (
+          <>
+            {searchable && (
+              <chakra.div position="sticky" top={0} zIndex={2} bg={background} mb={2}>
+                <chakra.div
+                  position="absolute"
+                  left={3}
+                  top="50%"
+                  transform="translateY(-50%)"
+                  color={dark ? "gray.400" : "gray.500"}
+                  pointerEvents="none"
+                >
+                  <FiSearch size={14} />
+                </chakra.div>
+                <chakra.input
+                  type="search"
+                  aria-label={`Filter ${label}`}
+                  placeholder="Search..."
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  pl={9}
+                  style={{ paddingLeft: 36 }}
+                  pr={3}
+                  py={2}
+                  w="100%"
+                  fontSize="sm"
+                  border="1px solid"
+                  borderColor={dark ? "gray.800" : "gray.200"}
+                  borderRadius="4px"
+                  bg={dark ? "gray.700" : "white"}
+                  color={colorText}
+                  _focus={{ outline: "none", boxShadow: "none" }}
+                  _placeholder={{ color: dark ? "gray.400" : "gray.500" }}
+                />
+              </chakra.div>
+            )}
+            {visible.length ? (
+              visible.map((option) => (
             <chakra.button
               key={option.value}
               type="button"
@@ -514,7 +582,14 @@ export function ToolbarSelect({
                 }}
               />
             </chakra.button>
-          ))}
+              ))
+            ) : (
+              <chakra.div px={3} py={2} fontSize="sm" opacity={0.55}>
+                No matches
+              </chakra.div>
+            )}
+          </>
+        )}
         {footer}
       </chakra.div>
     </>

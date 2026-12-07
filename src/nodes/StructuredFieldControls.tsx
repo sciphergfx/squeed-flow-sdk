@@ -270,10 +270,10 @@ export function StructuredFieldControls({
                 gap: 8,
               }}
             >
-              New value type
+              Type
               <span data-form-select="" style={{ display: "block" }}>
                 <ToolbarSelect
-                  aria-label="New value type"
+                  aria-label="Type"
                   value={kind}
                   disabled={disabled}
                   onValueChange={setKind}

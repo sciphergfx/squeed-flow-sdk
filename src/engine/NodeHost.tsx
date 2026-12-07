@@ -361,7 +361,10 @@ function NodeHost({
             .filter((role) => !row.role || row.role === role)
             .filter(
               (role) =>
-                drawMode || connectedPorts?.has(`${role}:${row.property}`),
+                drawMode ||
+                !!row.anchor ||
+                row.port ||
+                connectedPorts?.has(`${role}:${row.property}`),
             )
             .map((role) => (
               <button

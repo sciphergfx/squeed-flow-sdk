@@ -68,6 +68,9 @@ export const FormDocumentContext = createContext<{
   callbacks: FlowDiagramCallbacks;
 }>({ callbacks: {} });
 
+/** Irregular field keys read better with an explicit label. */
+const FIELD_LABELS: Record<string, string> = { fallback: "Default" };
+
 const Fields = styled.div<{ $colorMode: "light" | "dark" }>`
   --flow-form-input-radius: 16px;
   --flow-form-input-background: color-mix(
@@ -599,8 +602,10 @@ function Field({
   const uploadController = useRef<AbortController>();
   const [uploading, setUploading] = useState(false);
   const [bindingOpen, setBindingOpen] = useState(false);
+  const [bindingPreview, setBindingPreview] = useState("");
   const [dragging, setDragging] = useState(false);
   const [newItem, setNewItem] = useState("");
+  const [customItem, setCustomItem] = useState(false);
   const [remote, setRemote] = useState<{
     key: string;
     options: FormOption[];
@@ -751,7 +756,6 @@ function Field({
   const required =
     !property.optional ||
     (!!config.$requiredWhen && conditionMatches(config.$requiredWhen, data));
-  const placeholder = required ? "Required" : "Optional";
   const runtimeBound =
     control !== "upload" &&
     !!references?.length &&
@@ -761,7 +765,15 @@ function Field({
     failure ||
     (dynamic && remote?.key === optionKey && remote.error) ||
     (!runtimeBound && formValueError(property.type, value, required));
-  const label = startCase(config.$label ?? address.split(".").pop()!);
+  const fieldKey = address.split(".").pop()!;
+  const label = startCase(
+    config.$label ?? FIELD_LABELS[fieldKey] ?? fieldKey,
+  );
+  // Actionable placeholders: what to pick or type beats a bare "Optional".
+  const placeholder =
+    control === "select"
+      ? `Select ${label.toLowerCase()}`
+      : `Enter ${label.toLowerCase()}`;
   const commit = (next: unknown) => {
     if (disabled || Object.is(next, value)) return;
     try {
@@ -974,6 +986,7 @@ function Field({
             setBindingOpen(false);
           }}
           onCancel={() => setBindingOpen(false)}
+          onPreview={setBindingPreview}
         />
       )}
       {control === "upload" ? (
@@ -1112,6 +1125,7 @@ function Field({
             {...props}
             disabled={disabled || loading || !!remote?.error}
             labelCase="preserve"
+            filterable
             value={String(
               options?.findIndex((option) => Object.is(option.value, value)) ??
                 -1,
@@ -1169,8 +1183,14 @@ function Field({
                       aria-label={`Add ${label}`}
                       disabled={disabled}
                       labelCase="preserve"
+                      filterable
                       value=""
                       onValueChange={(next) => {
+                        if (next === "custom") {
+                          setCustomItem(true);
+                          return;
+                        }
+                        setCustomItem(false);
                         const option = options[Number(next)];
                         const current = Array.isArray(value) ? value : [];
                         if (option && !current.some((item) => item === option.value))
@@ -1189,6 +1209,7 @@ function Field({
                           {option.label}
                         </option>
                       ))}
+                      <option value="custom">Custom…</option>
                     </ToolbarSelect>
                   </span>
                 )}
@@ -1235,40 +1256,47 @@ function Field({
                     </span>
                   ),
                 )}
-                <input
-                  aria-label={`Add ${label}`}
-                  placeholder={placeholder}
-                  value={newItem}
-                  disabled={disabled}
-                  onChange={(event) => setNewItem(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return;
-                    event.preventDefault();
-                    const next = newItem.trim();
-                    if (!next) return;
-                    const current = Array.isArray(value) ? value : [];
-                    if (current.some((item) => String(item) === next)) {
-                      setNewItem("");
-                      return;
-                    }
-                    commit([...current, next]);
-                    setNewItem("");
-                  }}
-                />
-                <button
-                  type="button"
-                  disabled={disabled || !newItem.trim()}
-                  onClick={() => {
-                    const next = newItem.trim();
-                    if (!next) return;
-                    const current = Array.isArray(value) ? value : [];
-                    if (!current.some((item) => String(item) === next))
-                      commit([...current, next]);
-                    setNewItem("");
-                  }}
-                >
-                  Add
-                </button>
+                {customItem && (
+                  <>
+                    <input
+                      aria-label={`Add ${label}`}
+                      placeholder={placeholder}
+                      value={newItem}
+                      disabled={disabled}
+                      onChange={(event) => setNewItem(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return;
+                        event.preventDefault();
+                        const next = newItem.trim();
+                        if (!next) return;
+                        const current = Array.isArray(value) ? value : [];
+                        if (current.some((item) => String(item) === next)) {
+                          setNewItem("");
+                          setCustomItem(false);
+                          return;
+                        }
+                        commit([...current, next]);
+                        setNewItem("");
+                        setCustomItem(false);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={disabled || !newItem.trim()}
+                      onClick={() => {
+                        const next = newItem.trim();
+                        if (!next) return;
+                        const current = Array.isArray(value) ? value : [];
+                        if (!current.some((item) => String(item) === next))
+                          commit([...current, next]);
+                        setNewItem("");
+                        setCustomItem(false);
+                      }}
+                    >
+                      Add
+                    </button>
+                  </>
+                )}
               </>
             ) : multiple ? (
               <InlineEntries
@@ -1350,15 +1378,17 @@ function Field({
         <input
           {...props}
           placeholder={placeholder}
+          readOnly={!!bindingPreview}
           type={
-            property.type.kind === "number" || property.type.kind === "integer"
+            !bindingPreview &&
+            (property.type.kind === "number" || property.type.kind === "integer")
               ? "number"
               : "text"
           }
-          step={property.type.kind === "integer" ? 1 : "any"}
-          value={draft}
+          step={bindingPreview ? undefined : property.type.kind === "integer" ? 1 : "any"}
+          value={bindingPreview || draft}
           onChange={(event) => setDraft(event.target.value)}
-          onBlur={commitDraft}
+          onBlur={bindingPreview ? undefined : commitDraft}
           onKeyDown={(event) => {
             if (event.key === "Enter") commitDraft();
             if (event.key === "Escape")

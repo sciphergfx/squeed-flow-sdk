@@ -28,7 +28,7 @@ import {
 } from "./edgeMetrics";
 import { isEdgeVisible, isNodeVisible, visibleLayoutGraph } from "./edgeMode";
 import EdgeView from "./EdgeView";
-import type { TaxiDir } from "./geometry";
+import { shapePort, type TaxiDir } from "./geometry";
 import { GridAdjustmentHandles } from "./GridAdjustmentHandles";
 import { placeEdgeLabels } from "./labelPlacement";
 import { computeContainers, runDagreLayout } from "./layout";
@@ -797,17 +797,41 @@ function Canvas(props: CanvasProps) {
 
   const portFor = (id: string, property?: string) => {
     if (property === undefined) return;
-    const anchor = resolvedPropertyRows
+    const row = resolvedPropertyRows
       .get(id)
-      ?.find((row) => row.property === property)?.anchor;
+      ?.find((row) => row.property === property);
     const box = boxFor(id);
-    return anchor && box
-      ? {
-          x: box.x - box.w / 2 + anchor.x,
-          y: box.y - box.h / 2 + anchor.y,
-          side: anchor.side,
-        }
-      : undefined;
+    if (!row || !box) return;
+    if (!row.anchor) {
+      if (!row.port) return;
+      const side =
+        direction === "TB"
+          ? row.role === "source"
+            ? "bottom"
+            : "top"
+          : direction === "BT"
+            ? row.role === "source"
+              ? "top"
+              : "bottom"
+            : direction === "RL"
+              ? row.role === "source"
+                ? "left"
+                : "right"
+              : row.role === "source"
+                ? "right"
+                : "left";
+      const surface = nodeSurfaces.get(id);
+      const world = surface ? surfaceBox(box, surface) : box;
+      const anchor = shapePort(world, side, 0.5);
+      if (side === "left" || side === "right")
+        anchor.y = world.y - world.h / 2 + row.top + row.height / 2;
+      return anchor;
+    }
+    return {
+      x: box.x - box.w / 2 + row.anchor.x,
+      y: box.y - box.h / 2 + row.anchor.y,
+      side: row.anchor.side,
+    };
   };
 
   const edgeBoxFor = (id: string, property?: string): Box | undefined => {

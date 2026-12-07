@@ -1,13 +1,16 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   PiArrowBendDownRight,
   PiArrowsClockwise,
   PiCheck,
+  PiGitBranch,
   PiInfo,
   PiLightning,
   PiPlus,
   PiQuotes,
   PiSignIn,
+  PiTag,
+  PiTextAa,
   PiTimer,
   PiTrash,
   PiX,
@@ -51,12 +54,6 @@ const OPERATORS: { value: string; label: string }[] = [
   { value: "<", label: "Less than" },
   { value: "<=", label: "Less than or equal" },
 ];
-
-const PART_KINDS: Record<RuntimePart["kind"], string> = {
-  reference: "Reference",
-  text: "Text",
-  conditional: "Conditional text",
-};
 
 /** Form select: the same combobox every other field uses. */
 /** Leading icon that tells the user what a reference points at. */
@@ -134,7 +131,7 @@ function Field({ children }: { children: ReactNode }) {
   return <div data-form-field="" style={{ padding: "0 0 12px" }}>{children}</div>;
 }
 
-/** Condition rows shared by Equals mode and Conditional text. */
+/** Condition rows shared by Equals mode and Conditional parts. */
 const CONNECTORS = [
   { value: "and", label: "And" },
   { value: "or", label: "Or" },
@@ -219,11 +216,40 @@ function ConditionRows({
   return (
     <>
       {conditions.map((condition, index) => (
-        <Fragment key={index}>
+        <div
+          key={index}
+          data-condition-row={index}
+          style={
+            index > 0
+              ? {
+                  marginLeft: 8,
+                  paddingLeft: 12,
+                  borderLeft:
+                    "1px solid color-mix(in srgb, currentColor 22%, transparent)",
+                }
+              : undefined
+          }
+        >
+          {index > 0 && (
+            <Field>
+              <Select
+                label="Join"
+                value={condition.connector}
+                disabled={disabled}
+                options={[
+                  { value: "and", label: "And" },
+                  { value: "or", label: "Or" },
+                ]}
+                onChange={(next) =>
+                  updateRow(index, { connector: next === "or" ? "or" : "and" })
+                }
+              />
+            </Field>
+          )}
           <Field>
             <Select
               icon={referenceIcon(condition.path)}
-              label={index > 0 ? `Reference (${condition.connector === "or" ? "Or" : "And"})` : "Reference"}
+              label="Reference"
               value={condition.path}
               disabled={disabled}
               options={[
@@ -259,23 +285,15 @@ function ConditionRows({
               disabled={disabled}
               options={[
                 { value: "", label: "Is truthy" },
-                { value: "__and", label: "And" },
-                { value: "__or", label: "Or" },
                 ...OPERATORS,
               ]}
-              onChange={(next) => {
-                if (next === "__and" || next === "__or") {
-                  updateRow(index, {
-                    connector: next === "__or" ? "or" : "and",
-                  });
-                  return;
-                }
+              onChange={(next) =>
                 updateRow(index, {
                   operator: next,
                   value: next ? condition.value : "",
                   valuePath: next ? condition.valuePath : undefined,
-                });
-              }}
+                })
+              }
             />
           </Field>
           {condition.operator ? (
@@ -292,7 +310,7 @@ function ConditionRows({
               }
             />
           ) : null}
-        </Fragment>
+        </div>
       ))}
       <button
         type="button"
@@ -314,7 +332,8 @@ function ConditionRows({
         onClick={() =>
           onChange([
             ...conditions,
-            { path: "", operator: "==", value: "", connector: "and" },
+            // A new row starts as a truthy check; pick an operator to compare.
+            { path: "", operator: "", value: "", connector: "and" },
           ])
         }
       >
@@ -365,38 +384,112 @@ function Parts({
           }}
         >
           <Field>
-            <Select
-              label="Type"
-              value={part.kind}
-              disabled={disabled}
-              onChange={(next) =>
-                update(index, { kind: next as RuntimePart["kind"] })
-              }
-              options={Object.entries(PART_KINDS).map(([kind, title]) => ({
-                value: kind,
-                label: title,
-              }))}
-              action={
-                <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-                  <ToolbarIconButton
-                    aria-label={`Remove part ${index + 1}`}
-                    title="Remove part"
-                    icon={<PiTrash size={14} />}
-                    size="xs"
-                    variant="ghost"
-                    rememberAction={false}
-                    disabled={disabled}
-                    onClick={() =>
-                      onChange(
-                        parts.filter((_, position) => position !== index),
-                      )
-                    }
-                  />
-                </div>
-              }
-            />
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+                marginBottom: 6,
+              }}
+            >
+              <div
+                role="tablist"
+                aria-label={`Part ${index + 1} type`}
+                style={{ display: "inline-flex", gap: 4 }}
+              >
+                {(["reference", "text"] as const).map((kind) => {
+                  const current =
+                    part.kind === "conditional" ? "text" : part.kind;
+                  const active = current === kind;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      disabled={disabled}
+                      onClick={() =>
+                        update(index, {
+                          kind:
+                            kind === "text" && part.kind === "conditional"
+                              ? "conditional"
+                              : kind,
+                        })
+                      }
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "6px 12px",
+                        borderRadius: 20,
+                        border: 0,
+                        font: "inherit",
+                        fontSize: 14,
+                        color: "inherit",
+                        cursor: disabled ? "default" : "pointer",
+                        background: active
+                          ? "color-mix(in srgb, currentColor 12%, transparent)"
+                          : "transparent",
+                        opacity: active ? 1 : 0.7,
+                      }}
+                    >
+                      {kind === "reference" ? (
+                        <>
+                          <PiTag size={14} aria-hidden="true" />
+                          Value
+                        </>
+                      ) : (
+                        <>
+                          <PiTextAa size={14} aria-hidden="true" />
+                          Text
+                        </>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <ToolbarIconButton
+                  aria-label="Conditional"
+                  title="Show this text only when the conditions match"
+                  aria-pressed={part.kind === "conditional"}
+                  icon={<PiGitBranch size={14} />}
+                  size="xs"
+                  variant="ghost"
+                  rememberAction={false}
+                  disabled={disabled}
+                  onClick={() =>
+                    update(index, {
+                      kind:
+                        part.kind === "conditional"
+                          ? "text"
+                          : "conditional",
+                      conditions:
+                        part.kind === "conditional" || part.conditions?.length
+                          ? part.conditions
+                          : [{ path: "", operator: "", value: "", connector: "and" }],
+                    })
+                  }
+                />
+                <ToolbarIconButton
+                  aria-label={`Remove part ${index + 1}`}
+                  title="Remove part"
+                  icon={<PiTrash size={14} />}
+                  size="xs"
+                  variant="ghost"
+                  rememberAction={false}
+                  disabled={disabled}
+                  onClick={() =>
+                    onChange(
+                      parts.filter((_, position) => position !== index),
+                    )
+                  }
+                />
+              </div>
+            </div>
           </Field>
-          {part.kind !== "text" &&
+          {part.kind === "reference" &&
             part.paths.map((path, referenceIndex) => {
               const key = `${index}:${referenceIndex}`;
               const listed = references.some(
@@ -486,14 +579,6 @@ function Parts({
                       }
                     />
                   </Field>
-                  {part.kind === "conditional" && referenceIndex === 0 && (
-                    <ConditionRows
-                      conditions={part.conditions ?? []}
-                      references={references}
-                      disabled={disabled}
-                      onChange={(conditions) => update(index, { conditions })}
-                    />
-                  )}
                   {custom && (
                     <Field>
                       <label>
@@ -517,7 +602,7 @@ function Parts({
               {part.fallback !== undefined && (
                 <Field>
                   <label>
-                    Fallback
+                    Default
                     <input
                       aria-label="Default value"
                       placeholder="Default value"
@@ -531,6 +616,14 @@ function Parts({
                 </Field>
               )}
             </>
+          )}
+          {part.kind === "conditional" && (
+            <ConditionRows
+              conditions={part.conditions ?? []}
+              references={references}
+              disabled={disabled}
+              onChange={(conditions) => update(index, { conditions })}
+            />
           )}
           {part.kind !== "reference" && (
             <Field>
@@ -584,6 +677,7 @@ export function RuntimeBindingEditor({
   open,
   onSubmit,
   onCancel,
+  onPreview,
 }: {
   label: string;
   value: unknown;
@@ -592,8 +686,10 @@ export function RuntimeBindingEditor({
   open: boolean;
   onSubmit: (value: string) => void;
   onCancel: () => void;
+  onPreview: (value: string) => void;
 }) {
   const [draft, setDraft] = useState<RuntimeBindingValue>();
+  const [hint, setHint] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!open) return;
@@ -613,6 +709,17 @@ export function RuntimeBindingEditor({
       cancelled = true;
     };
   }, [open, value]);
+  const preview = useMemo(() => {
+    if (!draft) return "";
+    try {
+      return serializeRuntimeBinding(draft, references);
+    } catch {
+      return "";
+    }
+  }, [draft, references]);
+  useEffect(() => {
+    onPreview(open ? preview : "");
+  }, [onPreview, open, preview]);
   if (!open) return null;
   return (
     <fieldset
@@ -625,17 +732,19 @@ export function RuntimeBindingEditor({
         <>
           <Field>
             <Select
-              label="Binding mode"
+              label="Output"
               value={draft.mode}
               disabled={disabled}
               onChange={(next) =>
                 setDraft({
                   ...draft,
                   mode: next as RuntimeBindingValue["mode"],
-                  parts: [runtimePart()],
+                  // Reference and text templates share the same parts.
+                  parts:
+                    next === "json" || next === "condition" ? draft.parts : draft.parts.length ? draft.parts : [runtimePart()],
                   conditions:
                     next === "condition" && draft.conditions.length === 0
-                      ? [{ path: "", operator: "==", value: "", connector: "and" }]
+                      ? [{ path: "", operator: "", value: "", connector: "and" }]
                       : draft.conditions,
                 })
               }
@@ -645,15 +754,21 @@ export function RuntimeBindingEditor({
               }))}
               action={
                 <ToolbarIconButton
-                  aria-label="Binding mode help"
-                  title={MODE_HINTS[draft.mode]}
+                  aria-label="Output help"
+                  aria-pressed={hint}
                   icon={<PiInfo size={14} />}
                   size="xs"
                   variant="ghost"
                   rememberAction={false}
+                  onClick={() => setHint((current) => !current)}
                 />
               }
             />
+            {hint && (
+              <p style={{ margin: "6px 0 0", opacity: 0.7, fontSize: 14 }}>
+                {MODE_HINTS[draft.mode]}
+              </p>
+            )}
           </Field>
           {draft.mode === "json" ? (
             <>
@@ -760,7 +875,18 @@ export function RuntimeBindingEditor({
               parts={draft.parts}
               references={references}
               disabled={disabled}
-              onChange={(parts) => setDraft({ ...draft, parts })}
+              onChange={(parts) =>
+                setDraft({
+                  ...draft,
+                  parts,
+                  // Parts beyond one reference are a template, not a reference.
+                  mode:
+                    draft.mode === "reference" &&
+                    (parts.length !== 1 || parts[0].kind !== "reference")
+                      ? "template"
+                      : draft.mode,
+                })
+              }
             />
           )}
           {draft.mode === "condition" && (
@@ -777,23 +903,17 @@ export function RuntimeBindingEditor({
       <div
         data-binding-preview=""
         style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
           borderTop: "1px solid color-mix(in srgb, currentColor 12%, transparent)",
           marginTop: 4,
           paddingTop: 8,
           fontSize: 13,
-          opacity: 0.7,
         }}
       >
-        Preview
-      </div>
-      <div
-        style={{
-          display: "flex",
-          gap: 2,
-          justifyContent: "flex-end",
-          paddingTop: 8,
-        }}
-      >
+        <span style={{ opacity: 0.7 }}>Preview</span>
+        <div style={{ display: "flex", gap: 2 }}>
         <ToolbarIconButton
           aria-label="Apply binding"
           title="Apply binding"
@@ -828,6 +948,7 @@ export function RuntimeBindingEditor({
             onCancel();
           }}
         />
+        </div>
       </div>
     </fieldset>
   );

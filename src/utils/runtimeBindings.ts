@@ -120,7 +120,9 @@ export function serializeRuntimeBinding(
         const target = condition.valuePath
           ? `{{${condition.valuePath}}}`
           : JSON.stringify(condition.value);
-        const row = `{{${condition.path}}} ${condition.operator} ${target}`;
+        const row = condition.operator
+          ? `{{${condition.path}}} ${condition.operator} ${target}`
+          : `{{${condition.path}}}`;
         if (index === 0) return row;
         return `${condition.connector === "or" ? " || " : " && "}${row}`;
       })
