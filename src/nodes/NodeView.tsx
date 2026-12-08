@@ -1,5 +1,5 @@
 import { Box, HStack, IconButton } from "@chakra-ui/react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PiMinusBold, PiPlusBold } from "react-icons/pi";
 import { useFlowDiagramContext } from "../components/FlowDiagramContext";
 import { FlowPort, type FlowPortProps } from "../components/FlowPort";
@@ -72,7 +72,66 @@ const NodeView = ({
   );
   const [formOpen, setFormOpen] = useState(false);
 
+
   const id = nodeData?.id;
+  // The collapse pill anchors to whatever the node actually renders (an icon
+  // square, an object table, a text block), not to the node wrapper box, so it
+  // stays centred on the node across node types, sizes and zoom levels.
+  const [pillBox, setPillBox] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    boxW: number;
+    boxH: number;
+  }>();
+    const pillParentRef = useRef<HTMLDivElement>(null);
+  const pillKey = `${nodeData?.config?.collapsed}:${nodeViewModes[id]}:${direction}`;
+  useLayoutEffect(() => {
+    const box = pillParentRef.current ?? nodeRef.current;
+    if (!box) return;
+    if (nodeData?.config?.collapsed === undefined) return;
+    if (nodeData?.config?.parentContainer) return;
+    const measure = () => {
+      const target =
+        (box.querySelector("[data-flow-node-surface]") as HTMLElement | null) ??
+        (box.lastElementChild as HTMLElement | null);
+      if (!target) return;
+      let x = 0;
+      let y = 0;
+      let element: HTMLElement | null = target;
+      while (element && element !== box) {
+        x += element.offsetLeft;
+        y += element.offsetTop;
+        element = element.offsetParent as HTMLElement | null;
+      }
+      const next = {
+        x,
+        y,
+        w: target.offsetWidth,
+        h: target.offsetHeight,
+        boxW: box.offsetWidth,
+        boxH: box.offsetHeight,
+      };
+      // Hover overlays resize the node; keep the last real geometry instead of
+      // re-rendering on every pass (that reads as the pill flickering).
+      setPillBox((current) =>
+        current &&
+        current.x === next.x &&
+        current.y === next.y &&
+        current.w === next.w &&
+        current.h === next.h &&
+        current.boxW === next.boxW &&
+        current.boxH === next.boxH
+          ? current
+          : next,
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [pillKey]);
   const hasChildren = useNodeHasChildren(id);
   const isActive = selectedNodeIds.includes(id);
   useEffect(() => {
@@ -491,22 +550,40 @@ const NodeView = ({
           (() => {
             const pillVertical = direction === "TB" || direction === "BT";
             const pillOnLeft = isInverted || direction === "RL";
+            const gutter = 16;
+            const pillStyle = !pillBox
+              ? { opacity: 0 }
+              : pillVertical
+                ? {
+                    left: pillBox.x + pillBox.w / 2,
+                    ...(direction === "BT"
+                      ? { bottom: pillBox.boxH - pillBox.y + gutter }
+                      : { top: pillBox.y + pillBox.h + gutter }),
+                    transform: "translateX(-50%)",
+                  }
+                : pillOnLeft
+                  ? {
+                      right: pillBox.boxW - pillBox.x + gutter,
+                      top: pillBox.y + pillBox.h / 2,
+                      transform: "translateY(-50%)",
+                    }
+                  : {
+                      left: pillBox.x + pillBox.w + gutter,
+                      top: pillBox.y + pillBox.h / 2,
+                      transform: "translateY(-50%)",
+                    };
             return (
               <IconButton
                 position="absolute"
-                {...(pillVertical
-                  ? {
-                      [direction === "BT" ? "top" : "bottom"]: "-75px",
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                    }
-                  : {
-                      right: pillOnLeft ? undefined : "-75px",
-                      left: pillOnLeft ? "-75px" : undefined,
-                      top: "50%",
-                      transform: "translateY(-50%)",
-                    })}
+                zIndex={2}
+                {...pillStyle}
                 data-flow-collapse-control=""
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerEnter={(e) => e.stopPropagation()}
+                onPointerLeave={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onMouseEnter={(e) => e.stopPropagation()}
+                onMouseLeave={(e) => e.stopPropagation()}
                 aria-label={nodeData.config.collapsed ? "Expand" : "Collapse"}
                 disabled={config.readOnly}
                 onClick={(e) => {
@@ -661,7 +738,7 @@ const NodeView = ({
             )}
           </>
         )}
-      <Box position="relative" display="flex" h="100%" w="100%">
+      <Box ref={pillParentRef} position="relative" display="flex" h="100%" w="100%">
         {hasChildren &&
           !nodeData?.config?.parentContainer &&
           nodeData?.config?.collapsed !== undefined &&
@@ -669,43 +746,40 @@ const NodeView = ({
           (() => {
             const pillVertical = direction === "TB" || direction === "BT";
             const pillOnLeft = isInverted || direction === "RL";
-            const iconHalfSize =
-              nodeData?.config?.labelBelow && nodeViewModes[id] !== "properties"
-                ? ((nodeData?.viewProps?.fontSize || 1) * 100 + 100) / 2
-                : undefined;
+            const gutter = 16;
+            const pillStyle = !pillBox
+              ? { opacity: 0 }
+              : pillVertical
+                ? {
+                    left: pillBox.x + pillBox.w / 2,
+                    ...(direction === "BT"
+                      ? { bottom: pillBox.boxH - pillBox.y + gutter }
+                      : { top: pillBox.y + pillBox.h + gutter }),
+                    transform: "translateX(-50%)",
+                  }
+                : pillOnLeft
+                  ? {
+                      right: pillBox.boxW - pillBox.x + gutter,
+                      top: pillBox.y + pillBox.h / 2,
+                      transform: "translateY(-50%)",
+                    }
+                  : {
+                      left: pillBox.x + pillBox.w + gutter,
+                      top: pillBox.y + pillBox.h / 2,
+                      transform: "translateY(-50%)",
+                    };
             return (
               <IconButton
                 position="absolute"
-                {...(pillVertical
-                  ? {
-                      [direction === "BT" ? "top" : "bottom"]: "-75px",
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                    }
-                  : {
-                      right: pillOnLeft
-                        ? undefined
-                        : iconHalfSize === undefined
-                          ? "-75px"
-                          : `calc(50% - ${iconHalfSize + 75}px)`,
-                      left: pillOnLeft
-                        ? iconHalfSize === undefined
-                          ? "-75px"
-                          : `calc(50% - ${iconHalfSize + 75}px)`
-                        : undefined,
-                      alignSelf:
-                        iconHalfSize === undefined ? "center" : undefined,
-                      top:
-                        iconHalfSize === undefined
-                          ? undefined
-                          : `${iconHalfSize}px`,
-                      transform:
-                        iconHalfSize === undefined
-                          ? undefined
-                          : "translateY(-50%)",
-                      zIndex: iconHalfSize === undefined ? undefined : 1,
-                    })}
+                zIndex={2}
+                {...pillStyle}
                 data-flow-collapse-control=""
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerEnter={(e) => e.stopPropagation()}
+                onPointerLeave={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onMouseEnter={(e) => e.stopPropagation()}
+                onMouseLeave={(e) => e.stopPropagation()}
                 aria-label={nodeData.config.collapsed ? "Expand" : "Collapse"}
                 disabled={config.readOnly}
                 onClick={(e) => {

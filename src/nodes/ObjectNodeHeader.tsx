@@ -87,8 +87,14 @@ export function ObjectNodeHeader({
             onEditStart={onEditStart}
             onEditEnd={onEditEnd}
           />
-          {(isActive || isHovered) && (hasContent || showIcon) && (
-            <Box ml="auto" pl={6} flexShrink={0} data-flow-content-toggle="">
+          {(hasContent || showIcon) && (
+            <Box
+              ml="auto"
+              pl={6}
+              flexShrink={0}
+              data-flow-content-toggle=""
+              visibility={isActive || isHovered ? "visible" : "hidden"}
+            >
               <ToolbarTooltip label={toggleLabel}>
                 <ToolbarIconButton
                   aria-label={toggleLabel}
