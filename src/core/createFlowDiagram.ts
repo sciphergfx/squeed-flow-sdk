@@ -65,11 +65,10 @@ export function createFlowDiagram(
     if (!isObject(jsnObjct)) {
       nodes.push(createNode(nodePlainTextConfig, path, { label, parent }, jsnObjct, orgJsnObjct));
     } else if (isArray(jsnObjct) || (isArray(jsnObjct) && path === "root")) {
-      const { config } = getCustomizations("array", newConfig);
       const cntLbl = isArray(jsnObjct) ? `${jsnObjct.length || ""}` : `{${Object.keys(jsnObjct).length || ""}}`;
       const rootLabel = path === "root" ? activeLabel : `${activeLabel}  ${cntLbl}`;
       nodes.push(
-        createNode(config, path, { label, parent }, jsnObjct, isArray(orgJsnObjct) ? { [activeLabel]: orgJsnObjct } : orgJsnObjct),
+        createNode(nodePlainTextConfig, path, { label: label || rootLabel, parent }, jsnObjct, isArray(orgJsnObjct) ? { [activeLabel]: orgJsnObjct } : orgJsnObjct),
       );
     } else if ((!isArray(jsnObjct) && Object.keys(plnObjct).length) || path === "root") {
       const { config } = getCustomizations(null, newConfig);
@@ -141,7 +140,22 @@ export function createFlowDiagram(
             invrtdRtPths.push(chldPth);
           }
 
-          if (!isObject(item)) {
+          const arrayItem = arrayObject.length ? arrayObject : isArray(item) ? item : null;
+
+          if (arrayItem) {
+            const { config: arrayConfig } = getCustomizations("array", newConfig);
+            edges.push(createEdge(path, chldPth, null, sourceLabel, isInverted, isEdgeAnimated));
+            nodes.push(createNode(arrayConfig, chldPth, { label, parent }, arrayItem, orgJsnObjct));
+            handleArray({
+              flowConfig,
+              chldPth,
+              edges,
+              isInverted,
+              item: arrayItem,
+              nodes,
+              path,
+            });
+          } else if (!isObject(item)) {
             edges.push(createEdge(path, chldPth, null, sourceLabel, isInverted, isEdgeAnimated));
             nodes.push(createNode(config, chldPth, { label, parent }, item, orgJsnObjct));
           } else if (Object.keys(plnObjct).length && !isArray(item)) {
@@ -158,16 +172,6 @@ export function createFlowDiagram(
               path,
               newConfig,
               forceIsInverted: true,
-            });
-          } else if (isArray(item)) {
-            handleArray({
-              flowConfig,
-              chldPth,
-              edges,
-              isInverted,
-              item,
-              nodes,
-              path,
             });
           } else if (isObject(item)) {
             handleObj({

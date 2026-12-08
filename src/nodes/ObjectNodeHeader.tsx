@@ -45,7 +45,8 @@ export function ObjectNodeHeader({
       ? "Show content"
       : "Show properties";
 
-  if (!headerTitle) return null;
+  // Generated responses are headerless regardless of the compiled label.
+  if (!headerTitle || data.config?.promptTurn?.role === "assistant") return null;
   return (
     <>
       {(headerTitle ||

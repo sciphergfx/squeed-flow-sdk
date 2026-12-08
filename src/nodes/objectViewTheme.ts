@@ -37,8 +37,10 @@ export const getColorVars = (data, themeColor, colorMode) => {
   };
 };
 
-export const truncateText = (value, maxLength = 350) =>
-  `${String(value).substring(0, maxLength)}${String(value).length > maxLength ? "..." : ""}`;
+export const truncateText = (value, maxLength = 350) => {
+  const text = value && typeof value === "object" ? JSON.stringify(value) : String(value);
+  return `${text.substring(0, maxLength)}${text.length > maxLength ? "..." : ""}`;
+};
 
 export const formatHeaderTitle = (title) =>
   title?.includes("root") ? title.replace("root", "untitled") : title;

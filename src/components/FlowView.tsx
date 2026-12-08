@@ -411,11 +411,9 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
             !config.customViews?.fillNode ? undefined : (
               <FillComponent
                 {...viewProps}
-                {...(config.customViews?.fillNode
-                  ? { renderNode: ViewComponent }
-                  : isCustomView
-                    ? { renderNode: DefaultView }
-                    : {})}
+                {...(config.customViews?.fillNode || isCustomView
+                  ? { renderNode: DefaultView }
+                  : {})}
                 data={{
                   ...node.data,
                   viewProps: fillRadiusEditedIds.has(node.data.id)

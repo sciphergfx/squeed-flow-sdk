@@ -255,7 +255,7 @@ export const ObjectNodeView = (props) => {
               {props.footer}
             </Flex>
           </Flex>
-          {!headerTitle && (hasContent || props.onShowIcon) ? (
+          {(!headerTitle || data.config?.promptTurn?.role === "assistant") && (hasContent || props.onShowIcon) ? (
             <ContentToggle
               visible={isActive || isHovered}
               label={objVisible ? "Show icon" : "Show properties"}

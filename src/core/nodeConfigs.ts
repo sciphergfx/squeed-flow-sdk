@@ -20,7 +20,6 @@ export const nodePlainTextConfig: any = {
       boxShadow: "none",
       textOverflow: "ellipsis",
       fontWeight: "bold",
-      textColor: "gray.800",
       textAlign: "center",
     },
   },
