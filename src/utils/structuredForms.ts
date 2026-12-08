@@ -1,5 +1,5 @@
 import { formOptions, formValueError, type FormSchema } from "../core/forms";
-import { getNode, type SqueedJson } from "../core/squeedEdits";
+import { getNode, type FlowDocument } from "../core/document";
 import type { ContractType } from "../core/workflowContract";
 import type { FlowDiagramEdge, FlowDiagramNode } from "../types";
 import { applyStateEdits, type StateFormBinding } from "./formState";
@@ -106,7 +106,7 @@ export function structuredTypeOptions(type: ContractType): ContractType[] {
 }
 
 export function structuredConnectionValue(
-  state: SqueedJson,
+  state: FlowDocument,
   source: StructuredNode,
   target: StructuredSlot,
 ): unknown {
@@ -150,9 +150,9 @@ export function structuredConnectionValue(
 }
 
 export function removeStructuredValue(
-  state: SqueedJson,
+  state: FlowDocument,
   address: string,
-): SqueedJson {
+): FlowDocument {
   const parts = address.split(".");
   const key = parts.pop()!;
   const parentAddress = parts.join(".");
@@ -169,7 +169,7 @@ export function removeStructuredValue(
 }
 
 export function projectStructuredForms(
-  state: SqueedJson,
+  state: FlowDocument,
   baseBindings: Record<string, StateFormBinding>,
   baseSchema: FormSchema,
   baseNodes: FlowDiagramNode[],

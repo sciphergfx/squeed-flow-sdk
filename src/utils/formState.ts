@@ -5,7 +5,7 @@ import {
   type FormFieldConfig,
   type FormSchema,
 } from "../core/forms";
-import { getNode, type SqueedJson } from "../core/squeedEdits";
+import { getNode, type FlowDocument } from "../core/document";
 
 export interface StateFormBinding {
   address: string;
@@ -20,19 +20,19 @@ export interface StateForms {
   structured?: boolean;
   references?: import("./runtimeBindings").RuntimeReference[];
   /** Controlled resource data. Replace immutably to update forms, summaries and view references. */
-  state: SqueedJson;
+  state: FlowDocument;
   bindings: Record<string, StateFormBinding>;
   renderForm?: (nodeAddress: string) => import("react").ReactNode | undefined;
   /** Receives user form edits after dependent edits. External state replacements do not echo here. */
-  onStateChange?: (state: SqueedJson, change: FormChange) => void;
+  onStateChange?: (state: FlowDocument, change: FormChange) => void;
   /** Compatibility alias; onStateChange takes precedence when both are supplied. */
-  onChange?: (state: SqueedJson, change: FormChange) => void;
+  onChange?: (state: FlowDocument, change: FormChange) => void;
 }
 
 export function applyStateEdits(
-  state: SqueedJson,
+  state: FlowDocument,
   edits: readonly FormEdit[],
-): SqueedJson {
+): FlowDocument {
   let next = state;
   for (const edit of edits) {
     if (edit.op !== "set" && edit.op !== "remove")
@@ -96,7 +96,7 @@ function assertPlainState(value: unknown): void {
 }
 
 export function changeFormState(
-  state: SqueedJson,
+  state: FlowDocument,
   change: FormChange,
   handler?: (change: FormChange) => FormEdit[] | void,
 ) {
@@ -107,9 +107,9 @@ export function changeFormState(
 }
 
 export function resolveStateView(
-  view: SqueedJson,
-  state: SqueedJson,
-): SqueedJson {
+  view: FlowDocument,
+  state: FlowDocument,
+): FlowDocument {
   const visit = (value: any, key = ""): any => {
     if (!value || typeof value !== "object") return value;
     if (

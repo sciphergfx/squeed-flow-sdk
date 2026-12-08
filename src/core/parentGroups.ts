@@ -1,9 +1,9 @@
 import type { FlowDiagramEdge, FlowDiagramNode } from "../types";
-import { getNode, type SqueedJson } from "./squeedEdits";
+import { getNode, type FlowDocument } from "./document";
 
 type Graph = { nodes: FlowDiagramNode[]; edges: FlowDiagramEdge[] };
 
-export function applyParentGroups(json: SqueedJson, graph: Graph): Graph {
+export function applyParentGroups(json: FlowDocument, graph: Graph): Graph {
   const groupIds = new Set<string>();
   const collect = (value: any, address = "root") => {
     if (!value || typeof value !== "object") return;

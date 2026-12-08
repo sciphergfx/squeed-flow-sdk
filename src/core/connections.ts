@@ -1,14 +1,14 @@
-import type { FlowDiagramEdge, SqueedConnection } from "../types";
-import type { SqueedJson } from "./squeedEdits";
+import type { FlowDiagramEdge, FlowConnection } from "../types";
+import type { FlowDocument } from "./document";
 
 export function connectionEntries(
   node: any,
-): { value: SqueedConnection; key: string; index: number }[] {
+): { value: FlowConnection; key: string; index: number }[] {
   if (!Array.isArray(node?.$connections)) return [];
   const seen = new Map<string, number>();
   return node.$connections.flatMap((value: unknown, index: number) => {
     if (!value || typeof value !== "object") return [];
-    const connection = value as SqueedConnection;
+    const connection = value as FlowConnection;
     if (
       typeof connection.target !== "string" ||
       !/^root(?:\.|$)/.test(connection.target)
@@ -42,7 +42,7 @@ export function connectionEntries(
 export function updateConnection(
   node: any,
   key: string,
-  update: (value: SqueedConnection) => SqueedConnection | null,
+  update: (value: FlowConnection) => FlowConnection | null,
 ) {
   const entry = connectionEntries(node).find((entry) => entry.key === key);
   if (!entry) return node;
@@ -56,8 +56,8 @@ export function updateConnection(
   return rest;
 }
 
-export function prepareConnections(document: SqueedJson): {
-  json: SqueedJson;
+export function prepareConnections(document: FlowDocument): {
+  json: FlowDocument;
   edges: FlowDiagramEdge[];
 } {
   const edges: FlowDiagramEdge[] = [];

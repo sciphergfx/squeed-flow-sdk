@@ -1,8 +1,8 @@
 import { readFormSchema, resolveFormNode, type FormSchema } from "./forms";
-import type { SqueedJson } from "./squeedEdits";
+import type { FlowDocument } from "./document";
 import { readWorkflowContract, type WorkflowContract } from "./workflowContract";
 
-export async function readWorkflowInterface(file: File, data?: SqueedJson): Promise<{
+export async function readWorkflowInterface(file: File, data?: FlowDocument): Promise<{
   contract: WorkflowContract;
   schema?: FormSchema;
 }> {

@@ -2,8 +2,8 @@ import {
   getNode,
   setNodeProp,
   updateNode,
-  type SqueedJson,
-} from "./squeedEdits";
+  type FlowDocument,
+} from "./document";
 import {
   parseJsonContract,
   parseTypeScriptForm,
@@ -51,7 +51,7 @@ export interface FormRequest {
   address: string;
   nodeAddress: string;
   nodeId?: string;
-  data: SqueedJson;
+  data: FlowDocument;
 }
 export interface FormChange extends FormRequest {
   previousValue: unknown;
@@ -102,7 +102,7 @@ export function readOnlyFormData<Value>(value: Value): Value {
 }
 
 export function resolveFormNode(
-  data: SqueedJson,
+  data: FlowDocument,
   address: string,
   schemas: FormSchema,
 ) {
@@ -175,7 +175,7 @@ export async function readFormSchema(
 
 export function conditionMatches(
   condition: FormCondition | undefined,
-  data: SqueedJson,
+  data: FlowDocument,
 ): boolean {
   return (
     !condition ||
@@ -269,7 +269,7 @@ export function formValueError(
     return `Expected ${type.kind}`;
 }
 
-function applyEdit(data: SqueedJson, edit: FormEdit): SqueedJson {
+function applyEdit(data: FlowDocument, edit: FormEdit): FlowDocument {
   const parts = edit.address.split(".");
   if (
     parts.shift() !== "root" ||
@@ -331,10 +331,10 @@ function applyEdit(data: SqueedJson, edit: FormEdit): SqueedJson {
 }
 
 export function applyFormChange(
-  data: SqueedJson,
+  data: FlowDocument,
   request: Omit<FormChange, "data" | "previousValue">,
   handler?: (event: FormChange) => FormEdit[] | void,
-): SqueedJson {
+): FlowDocument {
   let next = applyEdit(
     data,
     request.value === undefined

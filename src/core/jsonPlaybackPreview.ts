@@ -1,9 +1,9 @@
-import type { SqueedJson } from "./squeedEdits";
+import type { FlowDocument } from "./document";
 
 export function projectJsonPlaybackPreview(
-  partial: SqueedJson,
-  document: SqueedJson,
-): SqueedJson {
+  partial: FlowDocument,
+  document: FlowDocument,
+): FlowDocument {
   const visit = (value: any, original: any): any => {
     if (value === null || typeof value !== "object")
       return typeof value === typeof original ? value : undefined;

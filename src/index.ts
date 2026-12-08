@@ -1,6 +1,6 @@
 // @squeed/flow-sdk - Standalone flow diagram renderer
 
-export { stampNodeEdit } from "./core/squeedEdits";
+export { stampNodeEdit } from "./core/document";
 export type { NodeEditMetadata } from "./types";
 export { formatTimeAgo } from "./utils/relativeTime";
 export { createWorkflowExecution } from "./utils/workflowExecution";
@@ -101,8 +101,8 @@ export type { StateFormBinding, StateForms } from "./utils/formState";
 export { createFlowDiagram } from "./core/createFlowDiagram";
 
 // Squeed JSON editing: translate toolbar callbacks into `$` schema keys, then recompile
-export { bindSqueedCallbacks } from "./core/squeedBinding";
-export type { SqueedChange } from "./core/squeedBinding";
+export { bindDocumentCallbacks } from "./core/documentBinding";
+export type { DocumentChange } from "./core/documentBinding";
 export {
   addChild,
   addConnection,
@@ -119,14 +119,14 @@ export {
   setEdgeStyle,
   setNodeProp,
   updateNode,
-} from "./core/squeedEdits";
+} from "./core/document";
 export type {
   CompileOptions,
   RenderedEdgeRef,
   SqueedEdgeKey,
-  SqueedJson,
+  FlowDocument,
   SqueedNodeKey,
-} from "./core/squeedEdits";
+} from "./core/document";
 
 // Theme utilities (for consumers building custom overlays)
 export {
@@ -211,7 +211,7 @@ export type {
   SelectedEdgeToolbarProps,
   SelectedNodeToolbarProps,
   SelectionToolbarConfig,
-  SqueedChangeInfo,
-  SqueedConnection,
-  SqueedConnectionRef,
+  DocumentChangeInfo,
+  FlowConnection,
+  FlowConnectionRef,
 } from "./types";

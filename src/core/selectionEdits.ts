@@ -2,14 +2,14 @@ import {
   getNode,
   setCollapsed,
   updateNode,
-  type SqueedJson,
-} from "./squeedEdits";
+  type FlowDocument,
+} from "./document";
 
 export function reparentNode(
-  json: SqueedJson,
+  json: FlowDocument,
   nodeId: string | readonly string[],
   parentId: string,
-): SqueedJson {
+): FlowDocument {
   if (Array.isArray(nodeId)) {
     const ids = new Set(nodeId);
     if (!getNode(json, parentId) || [...ids].some(id => id === "root" || !getNode(json, id)))
@@ -23,9 +23,9 @@ export function reparentNode(
       const explicit = getNode(json, ancestor)?.$parent;
       ancestor = typeof explicit === "string" ? explicit : ancestor.includes(".") ? ancestor.slice(0, ancestor.lastIndexOf(".")) : undefined;
     }
-    const visit = (value: SqueedJson, address: string): SqueedJson => {
+    const visit = (value: FlowDocument, address: string): FlowDocument => {
       let next = value;
-      const assign = (key: string, child: SqueedJson) => {
+      const assign = (key: string, child: FlowDocument) => {
         if (next === value) next = Array.isArray(value) ? [...value] : { ...value };
         next[key] = child;
       };
@@ -71,7 +71,7 @@ export function reparentNode(
   );
 }
 
-export function getSelectionRoots(json: SqueedJson, ids: string[]): string[] {
+export function getSelectionRoots(json: FlowDocument, ids: string[]): string[] {
   const selected = new Set(ids.filter((id) => getNode(json, id) !== undefined));
   const entries: [string, any][] = [];
   const visit = (value: any, address: string) => {
@@ -106,7 +106,7 @@ export function getSelectionRoots(json: SqueedJson, ids: string[]): string[] {
   );
 }
 
-export function copySelection(json: SqueedJson, ids: string[]): SqueedJson {
+export function copySelection(json: FlowDocument, ids: string[]): FlowDocument {
   const roots = getSelectionRoots(json, ids);
   const addresses = new Map(
     roots.map((id, index) => [id, `root.node_${index + 1}`]),
@@ -134,7 +134,7 @@ export function copySelection(json: SqueedJson, ids: string[]): SqueedJson {
     for (const [key, child] of Object.entries(value))
       if (!key.startsWith("$")) rewrite(child);
   };
-  const result: SqueedJson = { $hideRoot: true };
+  const result: FlowDocument = { $hideRoot: true };
   roots.forEach((id, index) => {
     const node = structuredClone(getNode(json, id));
     rewrite(node);
@@ -143,7 +143,7 @@ export function copySelection(json: SqueedJson, ids: string[]): SqueedJson {
   return result;
 }
 
-export function duplicateSelection(json: SqueedJson, ids: string[]) {
+export function duplicateSelection(json: FlowDocument, ids: string[]) {
   const copied = copySelection(json, ids);
   const keys = Object.keys(copied).filter((key) => !key.startsWith("$"));
   const addresses = new Map(

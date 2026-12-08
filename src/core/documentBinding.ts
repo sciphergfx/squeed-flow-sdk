@@ -21,11 +21,11 @@ import {
   stampNodeEdit,
   updateNode,
   type RenderedEdgeRef,
-  type SqueedJson,
-} from "./squeedEdits";
+  type FlowDocument,
+} from "./document";
 
 /** What changed in the Squeed document (delivered alongside the new JSON) */
-export interface SqueedChange {
+export interface DocumentChange {
   type:
     | "documentReplace"
     | "form"
@@ -66,14 +66,14 @@ function uniqueKey(parent: any, prefix: string) {
  * with Squeed `$` keys and delivered via `onJsonChange`. Granular callbacks
  * still fire first (for logging/analytics) — consumers must not also mutate.
  */
-export function bindSqueedCallbacks(
-  json: SqueedJson,
+export function bindDocumentCallbacks(
+  json: FlowDocument,
   compiledEdges: FlowDiagramEdge[],
   callbacks: FlowDiagramCallbacks,
-  onJsonChange?: (json: SqueedJson, change: SqueedChange) => void,
+  onJsonChange?: (json: FlowDocument, change: DocumentChange) => void,
   formSchema?: FormSchema,
 ): FlowDiagramCallbacks {
-  const emit = (next: SqueedJson, change: SqueedChange) => {
+  const emit = (next: FlowDocument, change: DocumentChange) => {
     if (next === json) return;
     const nodeEdit =
       change.type.startsWith("node") && change.type !== "nodeDelete";

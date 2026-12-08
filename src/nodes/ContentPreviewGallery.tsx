@@ -185,6 +185,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
                 />
               </Box>
             ))}
+
             {editable && !editing && (
               <ToolbarTooltip label="Edit content source">
                 <ToolbarIconButton

@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { useFlowData } from "../components/FlowDiagramContext";
-import { getNode } from "../core/squeedEdits";
+import { getNode } from "../core/document";
 import { FormDocumentContext } from "../nodes/NodeForm";
 
 export function useNodeHasChildren(id: string) {

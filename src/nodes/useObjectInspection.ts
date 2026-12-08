@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { useFlowDiagramContext } from "../components/FlowDiagramContext";
 import { useNodeViewActions } from "../hooks/useNodeViewActions";
 import { FormDocumentContext } from "./NodeForm";
-import { getNode } from "../core/squeedEdits";
+import { getNode } from "../core/document";
 import { conditionMatches, resolveFormNode } from "../core/forms";
 import { resolveStateForm } from "../utils/formState";
 

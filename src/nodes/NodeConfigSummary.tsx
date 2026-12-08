@@ -1,7 +1,7 @@
 import { startCase } from "lodash";
 import { useContext } from "react";
 import { conditionMatches } from "../core/forms";
-import { getNode } from "../core/squeedEdits";
+import { getNode } from "../core/document";
 import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import { resolveStateForm } from "../utils/formState";

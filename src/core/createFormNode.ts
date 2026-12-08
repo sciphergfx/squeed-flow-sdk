@@ -10,8 +10,8 @@ import {
   addConnection,
   getNode,
   updateNode,
-  type SqueedJson,
-} from "./squeedEdits";
+  type FlowDocument,
+} from "./document";
 import type { ContractType } from "./workflowContract";
 
 function initialValue(type: ContractType): unknown {
@@ -30,7 +30,7 @@ function initialValue(type: ContractType): unknown {
 }
 
 export function createFormNode(
-  document: SqueedJson,
+  document: FlowDocument,
   source: string,
   schema?: FormSchema,
 ) {

@@ -39,7 +39,7 @@ import {
   type FormRequest,
   type FormSchema,
 } from "../core/forms";
-import { getNode, type SqueedJson } from "../core/squeedEdits";
+import { getNode, type FlowDocument } from "../core/document";
 import type { ContractProperty } from "../core/workflowContract";
 import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
@@ -56,8 +56,8 @@ import { StructuredFieldControls } from "./StructuredFieldControls";
 
 export const FormDocumentContext = createContext<{
   setSchema?: (schema: FormSchema | undefined) => void;
-  data?: SqueedJson;
-  viewData?: SqueedJson;
+  data?: FlowDocument;
+  viewData?: FlowDocument;
   bindings?: StateForms["bindings"];
   editable?: boolean;
   schema?: FormSchema;

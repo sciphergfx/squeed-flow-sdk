@@ -2,8 +2,8 @@ import { Box } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
 import { resolveFormNode } from "../core/forms";
 import { isColorOnlyUpdate, recolorGraph } from "../core/recolorGraph";
-import { bindSqueedCallbacks } from "../core/squeedBinding";
-import { compileSqueed, getNode } from "../core/squeedEdits";
+import { bindDocumentCallbacks } from "../core/documentBinding";
+import { compileSqueed, getNode } from "../core/document";
 import { EDGE_REVEAL_STYLES } from "../engine/EdgeReveal";
 import { EDGE_TRACE_ANIMATION_STYLES } from "../engine/EdgeTraceAnimation";
 import { NODE_BORDER_ANIMATION_STYLES } from "../engine/NodeBorderAnimation";
@@ -341,7 +341,7 @@ function FlowDiagramContent({
   const viewCallbacks = useMemo(() => {
     const bound =
       json && compiled
-        ? bindSqueedCallbacks(
+        ? bindDocumentCallbacks(
             json,
             compiled.edges,
             callbacks,

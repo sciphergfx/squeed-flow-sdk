@@ -1,5 +1,5 @@
 import type { FlowDiagramEdge, FlowDiagramNode } from "../types";
-import { getNode, type SqueedJson } from "./squeedEdits";
+import { getNode, type FlowDocument } from "./document";
 
 type Graph = { nodes: FlowDiagramNode[]; edges: FlowDiagramEdge[] };
 const colors = {
@@ -8,7 +8,7 @@ const colors = {
   $borderColor: "borderColor",
 } as const;
 
-function colorChanges(previous: SqueedJson, next: SqueedJson) {
+function colorChanges(previous: FlowDocument, next: FlowDocument) {
   const changed = new Map<string, Record<string, string>>();
   const equal = (before: any, after: any): boolean => {
     if (Object.is(before, after)) return true;
@@ -66,15 +66,15 @@ function colorChanges(previous: SqueedJson, next: SqueedJson) {
 }
 
 export function isColorOnlyUpdate(
-  previous: SqueedJson,
-  next: SqueedJson,
+  previous: FlowDocument,
+  next: FlowDocument,
 ): boolean {
   return colorChanges(previous, next) !== undefined;
 }
 
 export function recolorGraph(
-  previous: SqueedJson,
-  next: SqueedJson,
+  previous: FlowDocument,
+  next: FlowDocument,
   graph: Graph,
 ): Graph | undefined {
   if (previous === next) return graph;

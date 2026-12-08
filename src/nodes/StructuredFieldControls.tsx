@@ -14,7 +14,7 @@ import {
   ToolbarIconButton,
   ToolbarSelect,
 } from "../components/toolbarControls";
-import { getNode } from "../core/squeedEdits";
+import { getNode } from "../core/document";
 import type { ContractType } from "../core/workflowContract";
 import {
   emptyValue,

@@ -4,8 +4,8 @@ import type {
   FlowDiagramNode,
   FlowEdgeProperties,
   NodeEditMetadata,
-  SqueedConnection,
-  SqueedConnectionRef,
+  FlowConnection,
+  FlowConnectionRef,
 } from "../types";
 import { createFlowDiagram } from "./createFlowDiagram";
 import { applyParentGroups } from "./parentGroups";
@@ -13,14 +13,14 @@ import {
   connectionEntries,
   prepareConnections,
   updateConnection,
-} from "./squeedConnections";
+} from "./connections";
 
 /**
  * Squeed JSON = the source document `createFlowDiagram` compiles into nodes/edges.
  * Node ids are JSON addresses ("root.a.b"); these helpers translate toolbar edits
  * back into `$`-prefixed schema keys at that address. All functions are immutable.
  */
-export type SqueedJson = Record<string, any> | any[];
+export type FlowDocument = Record<string, any> | any[];
 
 /** Schema keys that live on a node */
 export type SqueedNodeKey =
@@ -60,10 +60,10 @@ export type SqueedEdgeKey =
 
 const ROOT = "root";
 export function stampNodeEdit(
-  json: SqueedJson,
+  json: FlowDocument,
   address: string,
   edited?: NodeEditMetadata,
-): SqueedJson {
+): FlowDocument {
   if (!edited || getNode(json, address) === undefined) return json;
   if (!edited.userId || !edited.name.trim()) return json;
   if (!Number.isFinite(Date.parse(edited.at))) return json;
@@ -87,7 +87,7 @@ function childContainer(node: any): any {
   return Array.isArray(node.$) ? node.$ : node;
 }
 
-export function getNode(json: SqueedJson, address: string): any {
+export function getNode(json: FlowDocument, address: string): any {
   return addressToPath(address).reduce((acc, seg) => {
     if (acc == null) return undefined;
     return childContainer(acc)?.[seg];
@@ -100,10 +100,10 @@ function cloneShallow(v: any) {
 
 /** Immutable update of the node at `address` (root address updates the document itself) */
 export function updateNode(
-  json: SqueedJson,
+  json: FlowDocument,
   address: string,
   fn: (node: any) => any,
-): SqueedJson {
+): FlowDocument {
   const path = addressToPath(address);
   const walk = (node: any, i: number): any => {
     if (i === path.length) return fn(node);
@@ -138,11 +138,11 @@ function withKey(node: any, key: string, value: any) {
 }
 
 export function setNodeProp(
-  json: SqueedJson,
+  json: FlowDocument,
   address: string,
   key: SqueedNodeKey,
   value: any,
-): SqueedJson {
+): FlowDocument {
   return updateNode(json, address, (node) =>
     key === "$label" &&
     typeof node === "string" &&
@@ -154,7 +154,7 @@ export function setNodeProp(
 }
 
 export const setCollapsed = (
-  json: SqueedJson,
+  json: FlowDocument,
   address: string,
   collapsed: boolean,
 ) => setNodeProp(json, address, "$collapsed", collapsed);
@@ -163,7 +163,7 @@ export interface RenderedEdgeRef extends FlowEdgeProperties {
   source: string;
   target: string;
   isInverted?: boolean | null;
-  connection?: SqueedConnectionRef;
+  connection?: FlowConnectionRef;
   collapsedEndpoints?: { source: string; target: string };
 }
 
@@ -191,11 +191,11 @@ export function resolveEdgeOwner(edge: RenderedEdgeRef): {
 }
 
 export function setEdgeProp(
-  json: SqueedJson,
+  json: FlowDocument,
   edge: RenderedEdgeRef,
   key: SqueedEdgeKey,
   value: any,
-): SqueedJson {
+): FlowDocument {
   if (edge.connection) {
     const reference = edge.connection;
     return updateNode(json, reference.address, (node) =>
@@ -234,7 +234,7 @@ export function setEdgeProp(
 }
 
 export const setEdgeStyle = (
-  json: SqueedJson,
+  json: FlowDocument,
   edge: RenderedEdgeRef,
   style: "solid" | "dashed" | "animated",
 ) =>
@@ -252,11 +252,11 @@ export const setEdgeStyle = (
 
 /** Add a child under `parentAddress`. Returns the new node's address. */
 export function addChild(
-  json: SqueedJson,
+  json: FlowDocument,
   parentAddress: string,
   child: any,
   key?: string,
-): { json: SqueedJson; address: string } {
+): { json: FlowDocument; address: string } {
   let newKey = key || "";
   const next = updateNode(json, parentAddress, (n) => {
     const container = childContainer(n);
@@ -283,7 +283,7 @@ export function addChild(
   return { json: next, address: [ROOT, ...parentPath, newKey].join(".") };
 }
 
-export function removeNode(json: SqueedJson, address: string): SqueedJson {
+export function removeNode(json: FlowDocument, address: string): FlowDocument {
   const path = addressToPath(address);
   if (!path.length) return json;
   const last = path[path.length - 1];
@@ -307,7 +307,7 @@ export function removeNode(json: SqueedJson, address: string): SqueedJson {
 
 /** `$target` cross-link (the compiler supports one per node; an existing one is replaced) */
 export const addTargetEdge = (
-  json: SqueedJson,
+  json: FlowDocument,
   sourceAddress: string,
   targetAddress: string,
   label?: string,
@@ -325,10 +325,10 @@ export const addTargetEdge = (
   );
 
 export function addConnection(
-  json: SqueedJson,
+  json: FlowDocument,
   sourceAddress: string,
-  connection: SqueedConnection,
-): SqueedJson {
+  connection: FlowConnection,
+): FlowDocument {
   const node = getNode(json, sourceAddress);
   const entries = connectionEntries(node);
   if (
@@ -350,9 +350,9 @@ export function addConnection(
 
 /** Removes explicit edges or suppresses a hierarchy edge without deleting its child. */
 export function removeEdge(
-  json: SqueedJson,
+  json: FlowDocument,
   edge: RenderedEdgeRef,
-): { json: SqueedJson; removed: boolean } {
+): { json: FlowDocument; removed: boolean } {
   if (edge.connection) {
     const reference = edge.connection;
     if (
@@ -402,7 +402,7 @@ export interface CompileOptions {
  * - `$label` wins over the compiler's shared-config `headerTitle` (it leaks the previous node's title)
  */
 export function compileSqueed(
-  json: SqueedJson,
+  json: FlowDocument,
   opts: CompileOptions = {},
 ): { nodes: FlowDiagramNode[]; edges: FlowDiagramEdge[] } {
   const prepared = prepareConnections(json);
@@ -573,6 +573,12 @@ export function compileSqueed(
     }
     if (Number.isFinite(src.$borderRadius) && src.$borderRadius >= 0) {
       data.viewProps = { ...data.viewProps, borderRadius: src.$borderRadius };
+    }
+    if (Number.isFinite(src.$width) && src.$width > 0) {
+      data.viewProps = { ...data.viewProps, width: src.$width };
+    }
+    if (Number.isFinite(src.$height) && src.$height > 0) {
+      data.viewProps = { ...data.viewProps, height: src.$height };
     }
     if (typeof src.$isNodeAnimated === "boolean") {
       data.isNodeAnimated = src.$isNodeAnimated;

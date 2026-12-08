@@ -80,7 +80,7 @@ export function PromptNodeView(props: FlowDiagramNode) {
       contentProps={{
         px: 8,
         py: 6,
-        minH: "200px",
+        minH: "120px",
         flexShrink: 0,
         overscrollBehavior: "contain",
       }}

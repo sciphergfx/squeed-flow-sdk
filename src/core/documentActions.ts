@@ -1,20 +1,20 @@
-import type { SqueedJson } from "./squeedEdits";
-import type { SqueedChange } from "./squeedBinding";
+import type { FlowDocument } from "./document";
+import type { DocumentChange } from "./documentBinding";
 import type { StateForms } from "../utils/formState";
 
 export interface FlowDocumentActionOptions {
-  json?: SqueedJson;
-  state?: SqueedJson;
+  json?: FlowDocument;
+  state?: FlowDocument;
   readOnly?: boolean;
-  onJsonChange?: (json: SqueedJson, change: SqueedChange) => void;
+  onJsonChange?: (json: FlowDocument, change: DocumentChange) => void;
   onStateChange?: StateForms["onChange"];
 }
 
-export function parseFlowDocument(source: string): SqueedJson {
+export function parseFlowDocument(source: string): FlowDocument {
   return validateDocument(JSON.parse(source));
 }
 
-function validateDocument(value: unknown): SqueedJson {
+function validateDocument(value: unknown): FlowDocument {
   if (!value || typeof value !== "object")
     throw new Error("Expected a JSON object or array.");
   const parents = new Set<object>();
@@ -45,7 +45,7 @@ function validateDocument(value: unknown): SqueedJson {
     parents.delete(entry);
   };
   visit(value);
-  return structuredClone(value) as SqueedJson;
+  return structuredClone(value) as FlowDocument;
 }
 
 export function createFlowDocumentActions(options: FlowDocumentActionOptions) {

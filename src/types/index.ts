@@ -52,7 +52,7 @@ export interface FlowEdgeProperties {
   targetProperty?: string;
 }
 
-export interface SqueedConnection extends FlowEdgeProperties {
+export interface FlowConnection extends FlowEdgeProperties {
   animationVariant?: EdgeAnimationVariant;
   icon?: string;
   target: string;
@@ -63,7 +63,7 @@ export interface SqueedConnection extends FlowEdgeProperties {
   style?: "solid" | "dashed" | "animated";
 }
 
-export interface SqueedConnectionRef {
+export interface FlowConnectionRef {
   address: string;
   key: string;
 }
@@ -103,7 +103,7 @@ export interface FlowDiagramEdge {
     target: string;
     sourceProperty?: string;
     targetProperty?: string;
-    connection?: SqueedConnectionRef;
+    connection?: FlowConnectionRef;
     collapsedEndpoints?: { source: string; target: string };
     label?: string;
     icon?: string;
@@ -505,12 +505,12 @@ export interface FlowDiagramCallbacks {
    */
   onJsonChange?: (
     json: Record<string, any> | any[],
-    change: SqueedChangeInfo,
+    change: DocumentChangeInfo,
   ) => void;
 }
 
 /** Describes the edit behind an `onJsonChange` */
-export interface SqueedChangeInfo {
+export interface DocumentChangeInfo {
   type:
     | "documentReplace"
     | "form"
@@ -535,7 +535,7 @@ export interface SqueedChangeInfo {
     source: string;
     target: string;
     isInverted?: boolean | null;
-    connection?: SqueedConnectionRef;
+    connection?: FlowConnectionRef;
   };
   key?: string;
   value?: unknown;
