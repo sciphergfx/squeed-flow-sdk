@@ -6,6 +6,7 @@ import { useNodeViewActions } from "../hooks/useNodeViewActions";
 import { CompactNodeView } from "./CompactNodeView";
 import { EditableContent } from "./EditableContent";
 import { getNodeBorderProps } from "./nodeBorder";
+import { ContentToggle } from "./ContentToggle";
 import NodeView from "./NodeView";
 import { ObjectNodeHeader } from "./ObjectNodeHeader";
 import { ObjectPropertyTable } from "./ObjectPropertyTable";
@@ -125,6 +126,7 @@ export const ObjectNodeView = (props) => {
         );
 
         return (
+          <>
           <Flex
             justifyContent="space-between"
             {...data?.viewProps}
@@ -175,6 +177,7 @@ export const ObjectNodeView = (props) => {
               {props.surfaceOverlay}
               {!props.fillBody && (
                 <ObjectNodeHeader
+                  headerContent={props.headerContent}
                   {...{
                     headerTitle,
                     hasContent,
@@ -252,6 +255,14 @@ export const ObjectNodeView = (props) => {
               {props.footer}
             </Flex>
           </Flex>
+          {!headerTitle && (hasContent || props.onShowIcon) ? (
+            <ContentToggle
+              visible={isActive || isHovered}
+              label={objVisible ? "Show icon" : "Show properties"}
+              onToggle={() => (props.onShowIcon ? props.onShowIcon() : onShowNativeIcon?.())}
+            />
+          ) : null}
+          </>
         );
       }}
     </NodeView>

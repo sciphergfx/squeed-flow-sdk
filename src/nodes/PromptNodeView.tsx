@@ -2,7 +2,7 @@ import { Box, HStack, Text } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
 import { PiPaperPlaneRight, PiStop } from "react-icons/pi";
 import { LoadingBorder } from "../components/LoadingBorder";
-import { useFlowDiagramContext } from "../components/FlowDiagramContext";
+import { useFlowData, useFlowDiagramContext } from "../components/FlowDiagramContext";
 import {
   ToolbarIconButton,
   ToolbarSelect,
@@ -15,8 +15,15 @@ import { ObjectNodeView } from "./ObjectNodeView";
 import { getColorVars } from "./objectViewTheme";
 
 export function PromptNodeView(props: FlowDiagramNode) {
-  const { callbacks, config, readOnly, themeColor, colorMode } =
+  const { callbacks, config, readOnly, themeColor, colorMode, selectedNodeIds } =
     useFlowDiagramContext();
+  const { nodeById } = useFlowData();
+  // Selected nodes are the prompt's context; show them in the header instead
+  // of the title so the context is visible while picking.
+  const contextTitles = selectedNodeIds
+    .filter((id) => id !== props.data.id)
+    .map((id) => nodeById.get(id)?.data?.label ?? nodeById.get(id)?.data?.id)
+    .filter(Boolean);
   const { canvas, background, border, colorText } = useCustomColors();
   const colors = getColorVars(props.data, themeColor, colorMode);
   // Header divider overlay: a STATIC trace that tracks the token allowance.
@@ -77,6 +84,29 @@ export function PromptNodeView(props: FlowDiagramNode) {
   return (
     <ObjectNodeView
       {...props}
+      headerContent={
+        contextTitles.length ? (
+          <Box
+            w="100%"
+            minW={0}
+            overflow="hidden"
+            css={{
+              maskImage: "linear-gradient(to right, black calc(100% - 80px), transparent)",
+              WebkitMaskImage: "linear-gradient(to right, black calc(100% - 80px), transparent)",
+            }}
+          >
+          <Text
+            fontSize="5xl"
+            fontWeight="bold"
+            textTransform="capitalize"
+            color={colors.propertyColor ?? colors.hextextColor}
+            whiteSpace="nowrap"
+          >
+            {contextTitles.join(" / ")}
+          </Text>
+          </Box>
+        ) : undefined
+      }
       contentProps={{
         px: 8,
         py: 6,

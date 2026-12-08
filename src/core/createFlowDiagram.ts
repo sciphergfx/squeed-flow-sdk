@@ -63,13 +63,13 @@ export function createFlowDiagram(
     const { label, collapsed, parent } = newConfig as any;
 
     if (!isObject(jsnObjct)) {
-      nodes.push(createNode(nodePlainTextConfig, path, { label: label || path, parent }, jsnObjct, orgJsnObjct));
+      nodes.push(createNode(nodePlainTextConfig, path, { label, parent }, jsnObjct, orgJsnObjct));
     } else if (isArray(jsnObjct) || (isArray(jsnObjct) && path === "root")) {
       const { config } = getCustomizations("array", newConfig);
       const cntLbl = isArray(jsnObjct) ? `${jsnObjct.length || ""}` : `{${Object.keys(jsnObjct).length || ""}}`;
       const rootLabel = path === "root" ? activeLabel : `${activeLabel}  ${cntLbl}`;
       nodes.push(
-        createNode(config, path, { label: label || rootLabel, parent }, jsnObjct, isArray(orgJsnObjct) ? { [activeLabel]: orgJsnObjct } : orgJsnObjct),
+        createNode(config, path, { label, parent }, jsnObjct, isArray(orgJsnObjct) ? { [activeLabel]: orgJsnObjct } : orgJsnObjct),
       );
     } else if ((!isArray(jsnObjct) && Object.keys(plnObjct).length) || path === "root") {
       const { config } = getCustomizations(null, newConfig);
@@ -89,7 +89,7 @@ export function createFlowDiagram(
       const jsonCode = jsnObjct;
       if (label) {
         const { config } = getCustomizations("object", newConfig);
-        nodes.push(createNode(config, path, { label: label || `${label}  ${cntLbl}`, parent }, plnObjct, jsonCode));
+        nodes.push(createNode(config, path, { label, parent }, plnObjct, jsonCode));
       } else {
         config.data.headerTitle = hdr;
         nodes.push(createNode(config, path, { label, parent }, plnObjct, jsonCode));
@@ -143,7 +143,7 @@ export function createFlowDiagram(
 
           if (!isObject(item)) {
             edges.push(createEdge(path, chldPth, null, sourceLabel, isInverted, isEdgeAnimated));
-            nodes.push(createNode(config, chldPth, { label: label || String(item), parent }, item, orgJsnObjct));
+            nodes.push(createNode(config, chldPth, { label, parent }, item, orgJsnObjct));
           } else if (Object.keys(plnObjct).length && !isArray(item)) {
             edges.push(createEdge(path, chldPth, null, sourceLabel, isInverted, isEdgeAnimated));
             createFlowDiagram(item, chldPth, nodes, edges, label || index, flowConfig, newConfig);
@@ -240,7 +240,7 @@ export const handleObj = ({ chldPth, flowConfig, edges, itrblObjct, nodes, isInv
 
         config.data.headerTitle = !!content ? label : null;
 
-        nodes.push(createNode(config, sbChldPth, { label: label || key, parent }, value, orgJsnObjct));
+        nodes.push(createNode(config, sbChldPth, { label, parent }, value, orgJsnObjct));
       }
 
       if (Object.keys(plnObjct).length && !hideDefaultObject) {
@@ -290,7 +290,7 @@ export const handleArray = ({ flowConfig, chldPth, edges, isInverted, item, node
 
     if (!isObject(itm)) {
       edges.push(createEdge(path, sbChldPth, null, sourceLabel, isInverted, isEdgeAnimated));
-      nodes.push(createNode(nodePlainTextConfig, sbChldPth, { label: label || String(itm), parent }, itm, orgJsnObjct));
+      nodes.push(createNode(nodePlainTextConfig, sbChldPth, { label, parent }, itm, orgJsnObjct));
     } else if (!isArray(itm) && Object.keys(plnObjct).length) {
       edges.push(createEdge(path, sbChldPth, null, sourceLabel, isInverted, isEdgeAnimated));
       createFlowDiagram(itm, sbChldPth, nodes, edges, i, flowConfig, newConfig);

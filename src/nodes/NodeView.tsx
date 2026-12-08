@@ -547,6 +547,7 @@ const NodeView = ({
         {hasChildren &&
           !nodeData?.config?.parentContainer &&
           nodeData?.config?.collapsed !== undefined &&
+          !(direction === "C" && id === "root") &&
           (() => {
             const pillVertical = direction === "TB" || direction === "BT";
             const pillOnLeft = isInverted || direction === "RL";
@@ -742,6 +743,7 @@ const NodeView = ({
         {hasChildren &&
           !nodeData?.config?.parentContainer &&
           nodeData?.config?.collapsed !== undefined &&
+          !(direction === "C" && id === "root") &&
           !isParent &&
           (() => {
             const pillVertical = direction === "TB" || direction === "BT";

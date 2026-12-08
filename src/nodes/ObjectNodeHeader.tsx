@@ -10,6 +10,7 @@ import { EditableLabel } from "./EditableLabel";
 import { formatHeaderTitle } from "./objectViewTheme";
 
 export function ObjectNodeHeader({
+  headerContent,
   headerTitle,
   hasContent,
   data,
@@ -28,7 +29,7 @@ export function ObjectNodeHeader({
   setObjVisible,
   onShowNativeIcon,
 }) {
-  const { callbacks } = useFlowDiagramContext();
+  const { callbacks, colorMode } = useFlowDiagramContext();
   if (
     hasContent &&
     !objVisible &&
@@ -43,6 +44,8 @@ export function ObjectNodeHeader({
     : objVisible
       ? "Show content"
       : "Show properties";
+
+  if (!headerTitle) return null;
   return (
     <>
       {(headerTitle ||
@@ -53,9 +56,14 @@ export function ObjectNodeHeader({
           justify="flex-start"
           direction="row"
           p={
-            hasContent || Object.entries(data.description || {}).length ? 8 : 20
+            !headerTitle
+              ? 4
+              : hasContent || Object.entries(data.description || {}).length
+                ? 8
+                : 20
           }
-          borderBottomWidth={1}
+          borderBottomWidth={headerTitle ? 1 : 0}
+          {...(!headerTitle && { minH: "44px" })}
           minWidth="max-content !important"
           width="100%"
           textTransform="capitalize"
@@ -64,12 +72,12 @@ export function ObjectNodeHeader({
           alignItems="center"
           fontWeight="bold"
           color={colors.propertyColor}
-          bgColor={colors.highlightColor}
+          bgColor={headerTitle ? colors.highlightColor : "transparent"}
           borderBottomColor={
             !hasConfig && !hasContent ? "transparent" : colors.hexborderColor
           }
         >
-          {!!icon && (
+          {!!icon && !!headerTitle && (
             <Flex mr={6} alignItems="center" flexShrink={0}>
               <DynamicIcon
                 key={colors.hextextColor}
@@ -79,14 +87,16 @@ export function ObjectNodeHeader({
               />
             </Flex>
           )}
-          <EditableLabel
-            nodeId={id}
-            label={formatHeaderTitle(headerTitle)}
-            color={data?.viewProps?.textColor || colors.propertyColor}
-            isEditing={isEditing}
-            onEditStart={onEditStart}
-            onEditEnd={onEditEnd}
-          />
+          {headerContent ?? (
+            <EditableLabel
+              nodeId={id}
+              label={formatHeaderTitle(headerTitle)}
+              color={data?.viewProps?.textColor || colors.propertyColor}
+              isEditing={isEditing}
+              onEditStart={onEditStart}
+              onEditEnd={onEditEnd}
+            />
+          )}
           {(hasContent || showIcon) && (
             <Box
               ml="auto"
