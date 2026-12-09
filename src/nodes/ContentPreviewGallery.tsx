@@ -1,37 +1,49 @@
-import { Box, HStack, Text } from "@chakra-ui/react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { PiCaretLeft, PiCaretRight, PiCode } from "react-icons/pi";
+import { Box, Button, HStack, Text } from "@chakra-ui/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { PiCaretLeft, PiCaretRight, PiCode, PiFileImage, PiFilePdf, PiImage } from "react-icons/pi";
 import {
   useFlowData,
   useFlowDiagramContext,
 } from "../components/FlowDiagramContext";
 import { CommitInput } from "../components/SelectionToolbar";
 import {
+  ToolbarDivider,
   ToolbarIconButton,
   ToolbarTooltip,
 } from "../components/toolbarControls";
 import { ToolbarScrollContainer } from "../components/ToolbarScrollContainer";
 import { useEdgeProximity } from "../hooks/useEdgeProximity";
+import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import type { ContentFormat } from "../types";
+import { downloadImage } from "../utils/exportImage";
 import { EditableContent } from "./EditableContent";
 
 export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
   const { nodeById } = useFlowData();
-  const { callbacks, config, readOnly, colorMode, isPerformanceMode } =
-    useFlowDiagramContext();
-  const { background, border, colorInactive, colorText } = useCustomColors();
+  const {
+    callbacks,
+    config,
+    readOnly,
+    colorMode,
+    isPerformanceMode,
+    themeColor,
+    setSelectedNodeIds,
+  } = useFlowDiagramContext();
+  const { background, border, colorInactive, colorText } =
+    useCustomColors();
   const nodes = [...nodeById.values()].filter(
     ({ data }) =>
       data.type !== "grid" &&
       !data.config?.parentContainer &&
-      (data.config?.contentFormat === "html" ||
-        data.config?.contentFormat === "jsx") &&
+      data.config?.contentFormat === "jsx" &&
       (typeof data.config?.content === "string" ||
         Array.isArray(data.config?.content)),
   );
   const [selectedId, setSelectedId] = useState(nodeId);
-  const [editing, setEditing] = useState(false);
+  const [elementEdit, setElementEdit] = useState(false);
+  const picked = useRef(new Set<string>());
+  const [all, setAll] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
   const nearToolbar = useEdgeProximity({
     edge: "top",
@@ -41,6 +53,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
     threshold: 90,
   });
   const slide = useRef<HTMLDivElement>(null);
+  const pages = useRef(new Map<string, HTMLElement>());
   const direction = useRef(1);
   const active =
     nodes.find((node) => node.data.id === selectedId) ??
@@ -74,9 +87,46 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
     );
     return () => animation.cancel();
   }, [active?.data.id, config.disableAnimations, isPerformanceMode]);
+  // Outlines and the node toolbar both follow the picked elements.
+  const syncPicked = () => {
+    let text: string | undefined;
+    slide.current
+      ?.querySelectorAll<HTMLElement>("[data-component-key]")
+      .forEach((node) => {
+        const id = node.getAttribute("data-component-key");
+        const activePick = elementEdit && !!id && picked.current.has(id);
+        if (!activePick) {
+          node.removeAttribute("data-content-preview-element");
+          return;
+        }
+        node.setAttribute("data-content-preview-element", "");
+        if (picked.current.size === 1 && !node.children.length)
+          text = node.textContent?.trim();
+      });
+    sessionStorage.setItem(
+      "squeed:element-pick",
+      JSON.stringify({
+        nodeId: active?.data.id,
+        keys: [...picked.current],
+      }),
+    );
+    document.dispatchEvent(
+      new CustomEvent("squeed:content-picked", {
+        detail: { text, count: elementEdit ? picked.current.size : 0 },
+      }),
+    );
+  };
+  useEffect(() => {
+    picked.current.clear();
+    syncPicked();
+  }, [elementEdit, active?.data.id]);
+  // Content edits re-render element nodes; restore outlines without dropping picks.
+  useEffect(() => {
+    syncPicked();
+  }, [active?.data.config.content]);
   const navigate = (offset: number) => {
     const next = nodes[index + offset];
-    if (!next || editing) return;
+    if (!next) return;
     direction.current = offset;
     setSelectedId(next.data.id);
   };
@@ -126,7 +176,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
                 data-flow-content-navigation=""
                 aria-label="Previous content"
                 icon={<PiCaretLeft size={20} />}
-                disabled={index <= 0 || editing}
+                disabled={index <= 0}
                 onClick={() => navigate(-1)}
                 rememberAction={false}
                 size="sm"
@@ -146,13 +196,68 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
                 data-flow-content-navigation=""
                 aria-label="Next content"
                 icon={<PiCaretRight size={20} />}
-                disabled={index >= nodes.length - 1 || editing}
+                disabled={index >= nodes.length - 1}
                 onClick={() => navigate(1)}
                 rememberAction={false}
                 size="sm"
                 variant="ghost"
               />
             </ToolbarTooltip>
+            <ToolbarDivider />
+            {[
+              { kind: "png", label: "Download PNG", icon: PiImage },
+              { kind: "jpg", label: "Download JPG", icon: PiFileImage },
+              ...(callbacks.onContentPdf
+                ? [{ kind: "pdf", label: "Download PDF", icon: PiFilePdf }]
+                : []),
+            ].map(({ kind, label, icon: Icon }) => (
+              <ToolbarTooltip key={kind} label={label}>
+                <ToolbarIconButton
+                  aria-label={label}
+                  icon={<Icon size={20} />}
+                  onClick={() => {
+                    const targets = all
+                      ? nodes
+                          .map((node) => pages.current.get(node.data.id))
+                          .filter((element): element is HTMLElement => !!element)
+                      : slide.current
+                        ? [slide.current]
+                        : [];
+                    const filename = active.data.label || "content";
+                    if (kind === "pdf")
+                      void callbacks.onContentPdf?.(targets, filename);
+                    else void downloadImage(targets, kind as "png" | "jpg", filename);
+                  }}
+                  rememberAction={false}
+                  size="sm"
+                  variant="ghost"
+                  color={colorInactive}
+                />
+              </ToolbarTooltip>
+            ))}
+            <ToolbarTooltip label="Select every page">
+              <Button
+                aria-label="Select every page"
+                aria-pressed={all}
+                variant="ghost"
+                px={3}
+                py={1}
+                minHeight="32px"
+                borderRadius="24px"
+                fontSize="14px"
+                fontWeight="normal"
+                color={all ? themeColor : colorInactive}
+                bg={
+                  all
+                    ? "color-mix(in srgb, currentColor 12%, transparent)"
+                    : "transparent"
+                }
+                onClick={() => setAll(!all)}
+              >
+                {all ? `Select All (${nodes.length})` : "Select All"}
+              </Button>
+            </ToolbarTooltip>
+            <ToolbarDivider />
             {(["width", "height"] as const).map((axis) => (
               <Box
                 key={`${active.data.id}:${axis}`}
@@ -172,7 +277,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
                   min={1}
                   width="72px"
                   disabled={
-                    !editable || !callbacks.onNodeDimensionChange || editing
+                    !editable || !callbacks.onNodeDimensionChange
                   }
                   onCommit={(value) => {
                     if (editable)
@@ -186,16 +291,17 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
               </Box>
             ))}
 
-            {editable && !editing && (
-              <ToolbarTooltip label="Edit content source">
+            {editable && (
+              <ToolbarTooltip label="Edit elements">
                 <ToolbarIconButton
-                  aria-label="Edit content source"
+                  aria-label="Edit elements"
+                  aria-pressed={elementEdit}
                   icon={<PiCode size={20} />}
-                  onClick={() => setEditing(true)}
+                  onClick={() => setElementEdit(!elementEdit)}
                   rememberAction={false}
                   size="sm"
                   variant="ghost"
-                  color={colorInactive}
+                  color={elementEdit ? themeColor : colorInactive}
                 />
               </ToolbarTooltip>
             )}
@@ -213,24 +319,75 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
           ref={slide}
           key={active.data.id}
           data-content-slide={active.data.id}
+          data-element-edit={elementEdit ? "" : undefined}
+          onClickCapture={(event) => {
+            if (!elementEdit) return;
+            const target = (event.target as Element).closest<HTMLElement>(
+              "[data-component-key]",
+            );
+            const key = target?.getAttribute("data-component-key");
+            if (!target || !key) return;
+            event.stopPropagation();
+            if (!event.shiftKey) {
+              const sole = picked.current.size === 1 && picked.current.has(key);
+              picked.current.clear();
+              if (!sole) picked.current.add(key);
+            } else if (!picked.current.delete(key)) picked.current.add(key);
+            syncPicked();
+            setSelectedNodeIds([active.data.id]);
+          }}
           width={width ? `${width}px` : "100%"}
           height={height ? `${height}px` : "100%"}
           minH={height ? undefined : "100%"}
           mx="auto"
           overflow="auto"
+          css={
+            elementEdit
+              ? {
+                  "& [data-component-key]:hover, & [data-content-preview-element]":
+                    { outline: `1px solid ${getChakraColorHex(themeColor)}` },
+                }
+              : undefined
+          }
         >
           <EditableContent
-            key={`${active.data.id}:${editing}`}
             nodeId={active.data.id}
             content={active.data.config.content}
             format={active.data.config.contentFormat as ContentFormat}
             color={colorText}
             previewControls={false}
-            editOnMount={editing}
-            onEditEnd={() => setEditing(false)}
           />
         </Box>
       </Box>
+      {all && (
+        <Box
+          position="fixed"
+          top={0}
+          left="-10000px"
+          w="100vw"
+          pointerEvents="none"
+          aria-hidden
+        >
+          {nodes.map((node) => (
+            <Box
+              key={node.data.id}
+              ref={(element: HTMLElement | null) => {
+                if (element) pages.current.set(node.data.id, element);
+                else pages.current.delete(node.data.id);
+              }}
+              w={width ? `${width}px` : "100%"}
+            >
+              <EditableContent
+                nodeId={node.data.id}
+                content={node.data.config.content}
+                format={node.data.config.contentFormat as ContentFormat}
+                color={colorText}
+                previewControls={false}
+              />
+            </Box>
+          ))}
+        </Box>
+      )}
     </Box>
   );
 }

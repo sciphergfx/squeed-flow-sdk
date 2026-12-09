@@ -36,6 +36,8 @@ export type SqueedNodeKey =
   | "$borderWidth"
   | "$borderRadius"
   | "$fontSize"
+  | "$width"
+  | "$height"
   | "$icon"
   | "$content"
   | "$contentFormat"
@@ -488,7 +490,7 @@ export function compileSqueed(
     if (hasChildren) {
       data.config = { ...data.config, collapsed: !!src.$collapsed };
     }
-    if (!parentIds.has(id)) {
+    if (!parentIds.has(id) && src?.$borderWidth === undefined) {
       data.viewProps = { ...data.viewProps };
       delete data.viewProps.borderWidth;
     }

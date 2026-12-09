@@ -1,4 +1,4 @@
-import { Flex } from "@chakra-ui/react";
+import { Box, Flex } from "@chakra-ui/react";
 import { useRef } from "react";
 import { useFlowDiagramContext } from "../components/FlowDiagramContext";
 import { useCloseOnDeselect } from "../hooks/useCloseOnDeselect";
@@ -6,7 +6,9 @@ import { useNodeViewActions } from "../hooks/useNodeViewActions";
 import { CompactNodeView } from "./CompactNodeView";
 import { EditableContent } from "./EditableContent";
 import { getNodeBorderProps } from "./nodeBorder";
+import { PiArrowBendUpLeft } from "react-icons/pi";
 import { ContentToggle } from "./ContentToggle";
+import { ToolbarIconButton } from "../components/toolbarControls";
 import NodeView from "./NodeView";
 import { ObjectNodeHeader } from "./ObjectNodeHeader";
 import { ObjectPropertyTable } from "./ObjectPropertyTable";
@@ -19,7 +21,7 @@ import {
 import { useObjectInspection } from "./useObjectInspection";
 
 export const ObjectNodeView = (props) => {
-  const { config: diagramConfig } = useFlowDiagramContext();
+  const { config: diagramConfig, callbacks } = useFlowDiagramContext();
   const {
     themeColor,
     colorMode,
@@ -220,7 +222,7 @@ export const ObjectNodeView = (props) => {
                     content={content}
                     format={props.data?.config?.contentFormat}
                     fillBody={props.fillBody}
-                    autoHeight={responsiveContent}
+                    autoHeight={responsiveContent || (hasContent && !objVisible)}
                     color={data?.viewProps?.textColor || colors.hextextColor}
                     onSubmit={props.onContentSubmit}
                     onDraftChange={props.onContentDraftChange}

@@ -1,6 +1,6 @@
 import { Box, HStack, Text } from "@chakra-ui/react";
 import { useEffect, useRef, useState } from "react";
-import { PiPaperPlaneRight, PiStop } from "react-icons/pi";
+import { PiPaperPlaneRight, PiStopFill } from "react-icons/pi";
 import { LoadingBorder } from "../components/LoadingBorder";
 import { useFlowData, useFlowDiagramContext } from "../components/FlowDiagramContext";
 import {
@@ -260,7 +260,7 @@ export function PromptNodeView(props: FlowDiagramNode) {
                 }}
                 icon={
                   running ? (
-                    <PiStop size={40} />
+                    <PiStopFill size={40} />
                   ) : (
                     <PiPaperPlaneRight size={40} />
                   )

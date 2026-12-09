@@ -272,6 +272,7 @@ export function FlowDiagramProvider({
       onNodeContentChange: wrap("onNodeContentChange"),
       onNodeContentFormatChange: wrap("onNodeContentFormatChange"),
       onNodeDimensionChange: wrap("onNodeDimensionChange"),
+      onContentPdf: wrap("onContentPdf"),
       onNodeParentChange: wrap("onNodeParentChange"),
       get onFixedNodePositionsChange() {
         return callbacksRef.current.onFixedNodePositionsChange

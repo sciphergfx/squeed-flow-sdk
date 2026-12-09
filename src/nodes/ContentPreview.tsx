@@ -6,7 +6,7 @@ import {
   useState,
   type MouseEventHandler,
 } from "react";
-import { PiArrowsIn, PiArrowsOut, PiCode } from "react-icons/pi";
+import { PiArrowsIn, PiArrowsOut, PiBracketsCurly, PiCode } from "react-icons/pi";
 import {
   useFlowData,
   useFlowDiagramContext,
@@ -64,7 +64,7 @@ export function ContentPreview({
   nodeId?: string;
   controls?: boolean;
 }) {
-  const { config, colorMode } = useFlowDiagramContext();
+  const { config, colorMode, callbacks } = useFlowDiagramContext();
   const { nodeById } = useFlowData();
   const savedHeight = nodeId
     ? nodeById.get(nodeId)?.data.viewProps?.height
@@ -114,6 +114,15 @@ export function ContentPreview({
   }
   const frame = useRef<HTMLIFrameElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  // Leaving the graph (or collapsing the node) must never leave the preview
+  // pinned over the canvas.
+  useEffect(() => {
+    const element = viewport.current;
+    return () => {
+      if (element && document.fullscreenElement === element)
+        void document.exitFullscreen?.();
+    };
+  }, []);
   const fullscreenButton = useRef<HTMLButtonElement>(null);
   const wasFullscreen = useRef(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -298,7 +307,6 @@ export function ContentPreview({
         onDoubleClick={(event) => {
           if (
             format !== "jsx" ||
-            !onEdit ||
             event.defaultPrevented ||
             (event.target as Element).closest(
               'button, a, input, textarea, select, [contenteditable], [role="button"], [role="textbox"]',
@@ -306,11 +314,7 @@ export function ContentPreview({
           )
             return;
           event.stopPropagation();
-          void (async () => {
-            if (document.fullscreenElement === viewport.current)
-              await document.exitFullscreen();
-            onEdit();
-          })().catch((error) => setFullscreenError(String(error)));
+          void toggleFullscreen();
         }}
         onKeyDownCapture={(event) => {
           if (
@@ -410,6 +414,30 @@ export function ContentPreview({
                           await document.exitFullscreen();
                         onEdit();
                       })().catch((error) => setFullscreenError(String(error)));
+                    }}
+                  />
+                )}
+                {nodeId && !fullscreen && (
+                  <ToolbarIconButton
+                    aria-label="Edit element"
+                    title="Edit element"
+                    icon={<PiBracketsCurly size={20} />}
+                    size="sm"
+                    variant="plain"
+                    bg="transparent"
+                    color={colorInactive}
+                    borderRadius="30px"
+                    w="32px"
+                    h="32px"
+                    minW="32px"
+                    p={0}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      callbacks.onNodeHoverAction?.(
+                        "edit-element",
+                        nodeId,
+                        nodeById.get(nodeId)?.data,
+                      );
                     }}
                   />
                 )}

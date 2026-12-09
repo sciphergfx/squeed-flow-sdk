@@ -200,6 +200,17 @@ export function bindDocumentCallbacks(
         value: style,
       });
     },
+    onNodeDimensionChange: (id, dimension, value) => {
+      if (value !== undefined && (!Number.isFinite(value) || value <= 0)) return;
+      callbacks.onNodeDimensionChange?.(id, dimension, value);
+      const key = dimension === "width" ? "$width" : "$height";
+      emit(setNodeProp(json, id, key, value), {
+        type: "nodeStyle",
+        address: id,
+        key,
+        value,
+      });
+    },
     onNodeBorderWidthChange: (id, width) => {
       if (width !== undefined && (!Number.isFinite(width) || width < 0)) return;
       callbacks.onNodeBorderWidthChange?.(id, width);

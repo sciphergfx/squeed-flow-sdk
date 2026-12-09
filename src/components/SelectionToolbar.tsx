@@ -623,6 +623,29 @@ export function NodeTools({
   )
     ? animationVariants[0]
     : "";
+  const [picked, setPicked] = useState<{ text?: string; count: number } | undefined>(
+    () => {
+      const elements = document.querySelectorAll<HTMLElement>(
+        "[data-content-preview-element]",
+      );
+      const single = elements.length === 1 ? elements[0] : null;
+      return elements.length
+        ? {
+            count: elements.length,
+            text:
+              single && !single.children.length
+                ? single.textContent?.trim()
+                : undefined,
+          }
+        : undefined;
+    },
+  );
+  useEffect(() => {
+    const onPick = (event: Event) =>
+      setPicked((event as CustomEvent<{ text?: string; count: number }>).detail);
+    document.addEventListener("squeed:content-picked", onPick);
+    return () => document.removeEventListener("squeed:content-picked", onPick);
+  }, []);
   const each = (fn: (id: string) => void) => ids.forEach(fn);
   const [borderMode, setBorderMode] = useState(false);
   const editingBorder = borderMode && show("color") && show("borderColor");
@@ -654,7 +677,18 @@ export function NodeTools({
     <>
       <CloseButton onClick={onClose} />
       <Divider />
-      {single && show("label") ? (
+      {picked?.text ? (
+        <CommitInput
+          ariaLabel="Element text"
+          placeholder="Element text"
+          value={picked.text}
+          onCommit={(v) => callbacks.onNodeLabelChange?.(ids[0], v)}
+        />
+      ) : picked ? (
+        <Text fontSize="xs" color={colorText} whiteSpace="nowrap" px={1}>
+          {picked.count} element{picked.count === 1 ? "" : "s"}
+        </Text>
+      ) : single && show("label") ? (
         <CommitInput
           ariaLabel="Node label"
           placeholder="Node label"

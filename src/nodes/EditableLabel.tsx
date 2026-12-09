@@ -71,7 +71,7 @@ export const EditableLabel = ({
         overflow="hidden"
         textOverflow="ellipsis"
         title={label}
-        onDoubleClick={
+        onClick={
           editable
             ? (e) => {
                 e.stopPropagation();

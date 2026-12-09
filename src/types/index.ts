@@ -431,6 +431,11 @@ export interface FlowDiagramCallbacks {
   /** Fires when a node's icon is changed via the toolbar */
   onNodeIconChange?: (nodeId: string, iconName: string) => void;
   onNodeOutlineChange?: (nodeId: string, outline: boolean) => void;
+  /** Content preview pages exported as a PDF document (host-supplied) */
+  onContentPdf?: (
+    pages: HTMLElement[],
+    filename: string,
+  ) => void | Promise<void>;
   onNodeBorderColorChange?: (nodeId: string, color: string) => void;
   onNodeBorderStyleChange?: (nodeId: string, style: "solid" | "dashed") => void;
   onNodeBorderWidthChange?: (nodeId: string, width: number | undefined) => void;

@@ -94,6 +94,7 @@ export { LIGHT_BLACK } from "./theme/colorUtils";
 export { NODE_TYPE_VIEWS } from "./types";
 export type { ContentFormat, NodeTypeView } from "./types";
 export { downloadSvg, exportSvg } from "./utils/exportSvg";
+export { captureImage, downloadImage } from "./utils/exportImage";
 export { applyStateEdits, resolveStateView } from "./utils/formState";
 export type { StateFormBinding, StateForms } from "./utils/formState";
 
