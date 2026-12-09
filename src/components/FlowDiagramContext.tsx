@@ -247,6 +247,7 @@ export function FlowDiagramProvider({
       (...args: any[]) =>
         (callbacksRef.current as any)?.[key]?.(...args);
     const promptSubmit = wrap("onPromptSubmit");
+    const contentShare = wrap("onContentShare");
     const fixedPositionsChange = wrap("onFixedNodePositionsChange");
     return {
       // Node events
@@ -278,6 +279,9 @@ export function FlowDiagramProvider({
         return callbacksRef.current.onFixedNodePositionsChange
           ? fixedPositionsChange
           : undefined;
+      },
+      get onContentShare() {
+        return callbacksRef.current.onContentShare ? contentShare : undefined;
       },
       get onPromptSubmit() {
         return callbacksRef.current.onPromptSubmit ? promptSubmit : undefined;

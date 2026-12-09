@@ -436,6 +436,8 @@ export interface FlowDiagramCallbacks {
     pages: HTMLElement[],
     filename: string,
   ) => void | Promise<void>;
+  /** JSX content page with a published site: open its share settings */
+  onContentShare?: (nodeId: string) => void;
   onNodeBorderColorChange?: (nodeId: string, color: string) => void;
   onNodeBorderStyleChange?: (nodeId: string, style: "solid" | "dashed") => void;
   onNodeBorderWidthChange?: (nodeId: string, width: number | undefined) => void;

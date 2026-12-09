@@ -1,6 +1,6 @@
 import { Box, Button, HStack, Text } from "@chakra-ui/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PiCaretLeft, PiCaretRight, PiCode, PiFileImage, PiFilePdf, PiImage } from "react-icons/pi";
+import { PiCaretLeft, PiCaretRight, PiCode, PiDotsSix, PiFileImage, PiFilePdf, PiImage } from "react-icons/pi";
 import {
   useFlowData,
   useFlowDiagramContext,
@@ -17,6 +17,7 @@ import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import type { ContentFormat } from "../types";
 import { downloadImage } from "../utils/exportImage";
+import { PiGlobe } from "react-icons/pi";
 import { EditableContent } from "./EditableContent";
 
 export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
@@ -41,6 +42,9 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
         Array.isArray(data.config?.content)),
   );
   const [selectedId, setSelectedId] = useState(nodeId);
+  // Dragging moves the toolbar off the page header it covers.
+  const [drag, setDrag] = useState({ x: 0, y: 0 });
+  const dragFrom = useRef<{ x: number; y: number; dx: number; dy: number }>();
   const [elementEdit, setElementEdit] = useState(false);
   const picked = useRef(new Set<string>());
   const [all, setAll] = useState(false);
@@ -154,8 +158,8 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
         role="toolbar"
         aria-label="Preview controls"
         position="absolute"
-        top="8px"
-        left="8px"
+        top={`${8 + drag.y}px`}
+        left={`${8 + drag.x}px`}
         w="max-content"
         maxW="calc(100% - 76px)"
         zIndex={2}
@@ -171,6 +175,30 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
           border={colorMode === "dark" ? border : "gray.300"}
         >
           <HStack px={2} gap={2} width="max-content" height="100%">
+            <Box
+              as="span"
+              aria-label="Move toolbar"
+              role="button"
+              tabIndex={-1}
+              display="flex"
+              alignItems="center"
+              cursor={dragFrom.current ? "grabbing" : "grab"}
+              color={colorInactive}
+              onPointerDown={(event: React.PointerEvent) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                dragFrom.current = { x: event.clientX, y: event.clientY, dx: drag.x, dy: drag.y };
+              }}
+              onPointerMove={(event: React.PointerEvent) => {
+                const from = dragFrom.current;
+                if (!from) return;
+                setDrag({ x: from.dx + event.clientX - from.x, y: from.dy + event.clientY - from.y });
+              }}
+              onPointerUp={() => {
+                dragFrom.current = undefined;
+              }}
+            >
+              <PiDotsSix size={20} aria-hidden="true" />
+            </Box>
             <ToolbarTooltip label="Previous content">
               <ToolbarIconButton
                 data-flow-content-navigation=""
@@ -291,6 +319,19 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
               </Box>
             ))}
 
+            {callbacks.onContentShare && (
+              <ToolbarTooltip label="Share site">
+                <ToolbarIconButton
+                  aria-label="Share site"
+                  icon={<PiGlobe size={20} />}
+                  onClick={() => callbacks.onContentShare?.(active.data.id)}
+                  rememberAction={false}
+                  size="sm"
+                  variant="ghost"
+                  color={colorInactive}
+                />
+              </ToolbarTooltip>
+            )}
             {editable && (
               <ToolbarTooltip label="Edit elements">
                 <ToolbarIconButton
