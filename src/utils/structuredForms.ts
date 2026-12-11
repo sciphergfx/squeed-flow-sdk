@@ -228,11 +228,14 @@ export function projectStructuredForms(
     const entries =
       type.kind === "object"
         ? {
-            ...type.properties,
+            // $keys are reserved node metadata, never form fields.
+            ...Object.fromEntries(Object.entries(type.properties ?? {}).filter(([key]) => !key.startsWith("$"))),
             ...Object.fromEntries(
               Object.keys(value ?? {})
                 .filter(
                   (key) =>
+                    // $keys are node metadata ($ports/$connections/$label…), never form fields.
+                    !key.startsWith("$") &&
                     !Object.prototype.hasOwnProperty.call(
                       type.properties,
                       key,
