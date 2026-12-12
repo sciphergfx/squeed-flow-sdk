@@ -265,6 +265,7 @@ export function FlowDiagramProvider({
       onNodeDoubleClick: wrap("onNodeDoubleClick"),
       onNodeViewToggle: wrap("onNodeViewToggle"),
       onNodeTypeViewChange: wrap("onNodeTypeViewChange"),
+      onNodeWorkflowTypeChange: wrap("onNodeWorkflowTypeChange"),
       onNodeCreate: wrap("onNodeCreate"),
       onNodeCreateRequest: wrap("onNodeCreateRequest"),
       onNodeDelete: wrap("onNodeDelete"),
@@ -477,6 +478,9 @@ export function FlowDiagramProvider({
         },
         get selectionToolbar() {
           return configRef.current.selectionToolbar;
+        },
+        get workflowTypes() {
+          return configRef.current.workflowTypes;
         },
 
         get customViews() {

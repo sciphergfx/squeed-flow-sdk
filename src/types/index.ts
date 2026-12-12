@@ -235,12 +235,16 @@ export interface FlowDiagramConfig {
     data: FlowDiagramNode["data"],
   ) => string | undefined;
   /** Prompt token allowance for the header-divider budget overlay. */
-  promptBudget?: (nodeId: string) => { used: number; limit: number } | undefined;
+  promptBudget?: (
+    nodeId: string,
+  ) => { used: number; limit: number } | undefined;
   /** Animate fit/center/focus actions for 300ms by default. Per-action flags override this; reduced motion stays instant. */
   animateViewport?: boolean;
   disableAnimations?: boolean;
   edgeReveal?: { durationMs?: number; paused?: boolean; revealNodes?: boolean };
   formSchema?: import("../core/forms").FormSchema;
+  /** Workflow step kinds offered by the Type view selector. */
+  workflowTypes?: { value: string; label: string; icon?: string }[];
   /** Open a nested form value (search icon) inside the same popover with Back, instead of closing and focusing the node. */
   formDrillDown?: boolean;
   spacing?: NodeSpacing;
@@ -307,7 +311,10 @@ export interface FlowDiagramConfig {
    * Views keyed by node type. A view that only wraps the default rendering can
    * declare `wrapsDefault` so the toolbar keeps its type-view switch.
    */
-  customViews?: Record<string, React.ComponentType<any> & { wrapsDefault?: boolean }>;
+  customViews?: Record<
+    string,
+    React.ComponentType<any> & { wrapsDefault?: boolean }
+  >;
   /** Disable built-in keyboard shortcuts (Z/M/D) when the consumer handles its own */
   disableKeyboardShortcuts?: boolean;
   /** Externally controlled zoom mode (overrides internal state when provided) */
@@ -394,6 +401,8 @@ export interface FlowDiagramCallbacks {
     nodeId: string,
     view: NodeTypeView | undefined,
   ) => void;
+  /** Replace a step node with another workflow step kind, keeping its id. */
+  onNodeWorkflowTypeChange?: (nodeId: string, kind: string) => void;
   /** Fires when a node is created via edge drawing into empty space */
   onNodeCreate?: (params: {
     type: string;

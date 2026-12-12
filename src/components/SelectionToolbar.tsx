@@ -31,6 +31,7 @@ import { getNodeBorderWidth } from "../nodes/nodeBorder";
 import { getChakraColorHex, LIGHT_BLACK } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import type { SelectionToolbarConfig } from "../types";
+import DynamicIcon from "../utils/DynamicIcon";
 import { AnimationVariantSelect } from "./AnimationVariantSelect";
 import { useFlowData, useFlowDiagramContext } from "./FlowDiagramContext";
 import { NodeIconPicker } from "./NodeIconPicker";
@@ -592,6 +593,12 @@ export function NodeTools({
       },
     ] as const
   ).filter((choice) => choice.view !== "prompt" || !!callbacks.onPromptSubmit);
+  const workflowTypeChoices = config.workflowTypes ?? [];
+  const renderTypeChoices = workflowTypeChoices.length
+    ? typeViewChoices.filter((choice) =>
+        ["icon-label", "parent", "media", "content"].includes(choice.value),
+      )
+    : typeViewChoices;
   const customTypeView = ids.some((id) => {
     const node = nodeById.get(id)?.data;
     const customView = node ? config.customViews?.[node.type] : undefined;
@@ -623,26 +630,28 @@ export function NodeTools({
   )
     ? animationVariants[0]
     : "";
-  const [picked, setPicked] = useState<{ text?: string; count: number } | undefined>(
-    () => {
-      const elements = document.querySelectorAll<HTMLElement>(
-        "[data-content-preview-element]",
-      );
-      const single = elements.length === 1 ? elements[0] : null;
-      return elements.length
-        ? {
-            count: elements.length,
-            text:
-              single && !single.children.length
-                ? single.textContent?.trim()
-                : undefined,
-          }
-        : undefined;
-    },
-  );
+  const [picked, setPicked] = useState<
+    { text?: string; count: number } | undefined
+  >(() => {
+    const elements = document.querySelectorAll<HTMLElement>(
+      "[data-content-preview-element]",
+    );
+    const single = elements.length === 1 ? elements[0] : null;
+    return elements.length
+      ? {
+          count: elements.length,
+          text:
+            single && !single.children.length
+              ? single.textContent?.trim()
+              : undefined,
+        }
+      : undefined;
+  });
   useEffect(() => {
     const onPick = (event: Event) =>
-      setPicked((event as CustomEvent<{ text?: string; count: number }>).detail);
+      setPicked(
+        (event as CustomEvent<{ text?: string; count: number }>).detail,
+      );
     document.addEventListener("squeed:content-picked", onPick);
     return () => document.removeEventListener("squeed:content-picked", onPick);
   }, []);
@@ -716,7 +725,15 @@ export function NodeTools({
             config.readOnly || config.editable === false || customTypeView
           }
           onValueChange={(value) => {
-            const choice = typeViewChoices.find(
+            if (value.startsWith("workflow:")) {
+              if (single)
+                callbacks.onNodeWorkflowTypeChange?.(
+                  ids[0],
+                  value.slice("workflow:".length),
+                );
+              return;
+            }
+            const choice = renderTypeChoices.find(
               (candidate) => candidate.value === value,
             );
             if (!choice) return;
@@ -747,7 +764,7 @@ export function NodeTools({
               Mixed
             </option>
           )}
-          {typeViewChoices.map((choice) => (
+          {renderTypeChoices.map((choice) => (
             <option key={choice.value} value={choice.value}>
               <HStack gap="12px">
                 <choice.icon
@@ -755,6 +772,30 @@ export function NodeTools({
                   aria-hidden="true"
                   style={{ flexShrink: 0 }}
                 />
+                <span>{choice.label}</span>
+              </HStack>
+            </option>
+          ))}
+          {workflowTypeChoices.map((choice) => (
+            <option
+              key={`workflow:${choice.value}`}
+              value={`workflow:${choice.value}`}
+            >
+              <HStack gap="12px">
+                {choice.icon ? (
+                  <DynamicIcon
+                    name={choice.icon}
+                    size={20}
+                    aria-hidden="true"
+                    style={{ flexShrink: 0 }}
+                  />
+                ) : (
+                  <PiShapes
+                    size={20}
+                    aria-hidden="true"
+                    style={{ flexShrink: 0 }}
+                  />
+                )}
                 <span>{choice.label}</span>
               </HStack>
             </option>
