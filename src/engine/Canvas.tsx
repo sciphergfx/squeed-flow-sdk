@@ -345,8 +345,12 @@ function Canvas(props: CanvasProps) {
     gridSizesRef.current = new Map();
     setGridSizes(gridSizesRef.current);
   };
-  const placedNodes = useRef(new Map(Object.entries(props.fixedNodePositions ?? {})));
-  const configuredFixedIds = useRef(new Set(Object.keys(props.fixedNodePositions ?? {})));
+  const placedNodes = useRef(
+    new Map(Object.entries(props.fixedNodePositions ?? {})),
+  );
+  const configuredFixedIds = useRef(
+    new Set(Object.keys(props.fixedNodePositions ?? {})),
+  );
   const resizeAnchor = useRef<{ id: string; position: Point } | null>(null);
   const hasLayoutRunRef = useRef(false);
   const [layoutRevision, setLayoutRevision] = useState(0);
@@ -418,7 +422,8 @@ function Canvas(props: CanvasProps) {
 
   const onLayoutStop = () => {
     geometryFocus.current = null;
-    if (revealedNodes.current.length && !placedNodes.current.size) centerRevealed.current = true;
+    if (revealedNodes.current.length && !placedNodes.current.size)
+      centerRevealed.current = true;
     if (!hasLayoutRunRef.current && propsRef.current.fitOnInit !== false)
       pendingFitRef.current = true;
     clearTimeout(settleTimerRef.current);
@@ -446,12 +451,13 @@ function Canvas(props: CanvasProps) {
           const previous = from.get(id);
           next.set(
             id,
-            placedNodes.current.get(id) ?? (previous
-              ? {
-                  x: previous.x + (position.x - previous.x) * progress,
-                  y: previous.y + (position.y - previous.y) * progress,
-                }
-              : position),
+            placedNodes.current.get(id) ??
+              (previous
+                ? {
+                    x: previous.x + (position.x - previous.x) * progress,
+                    y: previous.y + (position.y - previous.y) * progress,
+                  }
+                : position),
           );
         });
         positionsRef.current = next;
@@ -484,7 +490,9 @@ function Canvas(props: CanvasProps) {
     const p = propsRef.current;
     const connectionSpacing = connectionSpacingRef.current;
     const graph = layoutGraphRef.current;
-    const bodyIds = new Set(p.nodes.filter((node) => node.label === undefined).map((node) => node.id));
+    const bodyIds = new Set(
+      p.nodes.filter((node) => node.label === undefined).map((node) => node.id),
+    );
     const inputs = graph.nodes.map((n) => {
       const host = elByIdRef.current.get(n.id);
       if (host && (host.offsetWidth || host.offsetHeight))
@@ -493,7 +501,13 @@ function Canvas(props: CanvasProps) {
           h: host.offsetHeight,
         });
       const s = sizesRef.current.get(n.id) || DEFAULT_SIZE;
-      return { id: n.id, parent: n.parent, width: s.w, height: s.h, hasBody: bodyIds.has(n.id) };
+      return {
+        id: n.id,
+        parent: n.parent,
+        width: s.w,
+        height: s.h,
+        hasBody: bodyIds.has(n.id),
+      };
     });
     let target: Map<string, Point>;
     try {
@@ -532,7 +546,9 @@ function Canvas(props: CanvasProps) {
     const fixedAnchor = [...placedNodes.current].find(([id]) => target.has(id));
     const anchor = fixedAnchor
       ? { id: fixedAnchor[0], position: fixedAnchor[1] }
-      : geometryFocus.current ? null : resizeAnchor.current;
+      : geometryFocus.current
+        ? null
+        : resizeAnchor.current;
     resizeAnchor.current = null;
     const anchorTarget = anchor && target.get(anchor.id);
     if (anchor && anchorTarget) {
@@ -590,10 +606,16 @@ function Canvas(props: CanvasProps) {
     const fixed = props.fixedNodePositions ?? {};
     let changed = false;
     for (const id of configuredFixedIds.current) {
-      if (!Object.prototype.hasOwnProperty.call(fixed, id)) changed = placedNodes.current.delete(id) || changed;
+      if (!Object.prototype.hasOwnProperty.call(fixed, id))
+        changed = placedNodes.current.delete(id) || changed;
     }
     for (const [id, position] of Object.entries(fixed)) {
-      if (!nodes.some(node => node.id === id) || !position || ![position.x, position.y].every(Number.isFinite)) continue;
+      if (
+        !nodes.some((node) => node.id === id) ||
+        !position ||
+        ![position.x, position.y].every(Number.isFinite)
+      )
+        continue;
       const previous = placedNodes.current.get(id);
       if (previous?.x !== position.x || previous?.y !== position.y) {
         placedNodes.current.set(id, { ...position });
@@ -902,16 +924,23 @@ function Canvas(props: CanvasProps) {
     applyTransform();
     let rafId: number | null = null;
     let busyTimer: ReturnType<typeof setTimeout> | undefined;
+    let busySince = 0;
+    const settleBusy = () => {
+      const wait = 50 - (performance.now() - busySince);
+      if (wait > 0) {
+        busyTimer = setTimeout(settleBusy, wait);
+        return;
+      }
+      busyTimer = undefined;
+      rootRef.current?.classList.remove("flow-sdk-busy");
+    };
     const off = viewport.onChange(() => {
       applyTransform();
       const root = rootRef.current;
       if (root) {
-        root.classList.add("flow-sdk-busy");
-        clearTimeout(busyTimer);
-        busyTimer = setTimeout(
-          () => root.classList.remove("flow-sdk-busy"),
-          150,
-        );
+        if (!busyTimer) root.classList.add("flow-sdk-busy");
+        busySince = performance.now();
+        if (!busyTimer) busyTimer = setTimeout(settleBusy, 50);
       }
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
@@ -1545,7 +1574,9 @@ function Canvas(props: CanvasProps) {
         cancelAnim();
         if (!position) {
           placedNodes.current.delete(id);
-          propsRef.current.onFixedNodePositionsChange?.(Object.fromEntries(placedNodes.current));
+          propsRef.current.onFixedNodePositionsChange?.(
+            Object.fromEntries(placedNodes.current),
+          );
           scheduleLayout();
           return true;
         }
@@ -1555,11 +1586,20 @@ function Canvas(props: CanvasProps) {
         else placedNodes.current.set(id, { ...position });
         positionsRef.current = next;
         setPositions(next);
-        if (options?.persist !== false) propsRef.current.onFixedNodePositionsChange?.(Object.fromEntries(placedNodes.current));
+        if (options?.persist !== false)
+          propsRef.current.onFixedNodePositionsChange?.(
+            Object.fromEntries(placedNodes.current),
+          );
         if (options?.persist === false) scheduleLayout();
         return true;
       },
-      getFixedNodePositions: () => Object.fromEntries([...placedNodes.current].map(([id, position]) => [id, { ...position }])),
+      getFixedNodePositions: () =>
+        Object.fromEntries(
+          [...placedNodes.current].map(([id, position]) => [
+            id,
+            { ...position },
+          ]),
+        ),
       onViewportChange: (fn) => viewport.onChange(fn),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2346,10 +2386,11 @@ function Canvas(props: CanvasProps) {
     : null;
   const connectionsAllowed = !nodeGridMode || !!props.nodeGridConnections;
 
+  const isHeavyGraph = nodes.length > 20;
   const rootClass = [
     "flow-sdk-canvas",
     drawMode && connectionsAllowed ? "flow-sdk-draw" : "",
-    isPerformanceMode ? "flow-sdk-perf" : "",
+    isPerformanceMode || isHeavyGraph ? "flow-sdk-perf" : "",
   ]
     .filter(Boolean)
     .join(" ");

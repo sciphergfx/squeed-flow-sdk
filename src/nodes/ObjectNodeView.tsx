@@ -75,7 +75,9 @@ export const ObjectNodeView = (props) => {
                   ? "PiVideoCamera"
                   : props.data.config.media === "video"
                     ? "PiVideo"
-                    : "PiImageSquare"
+                    : props.data.config.media === "audio"
+                      ? "PiMusicNotes"
+                      : "PiImageSquare"
                 : hasContent
                   ? props.data.config?.contentFormat === "html"
                     ? "PiFileHtml"

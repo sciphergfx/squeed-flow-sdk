@@ -173,6 +173,7 @@ export function projectStructuredForms(
   baseBindings: Record<string, StateFormBinding>,
   baseSchema: FormSchema,
   baseNodes: FlowDiagramNode[],
+  hideValues = false,
 ): StructuredForms {
   const result: StructuredForms = {
     sourceSchema: baseSchema,
@@ -275,6 +276,13 @@ export function projectStructuredForms(
       const dynamic =
         property.type.kind === "json" ||
         (property.type.kind === "union" && !formOptions(property.type));
+      if (hideValues && !composite) {
+        projected.properties[key] = {
+          ...property,
+          type: property.type.kind === "json" ? childType : property.type,
+        };
+        continue;
+      }
       if (
         fields[key]?.$control === "upload" ||
         (!composite && type.kind !== "array" && (!dynamic || scalar)) ||

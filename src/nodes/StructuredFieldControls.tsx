@@ -127,7 +127,7 @@ export function StructuredFieldControls({
       style={{ display: "grid", gap: 8, minWidth: 0 }}
     >
       {typeOptions.length > 1 && (
-        <label>
+        <label style={{ display: "grid", gap: 8, minWidth: 0 }}>
           Value type
           <span data-form-select="" style={{ display: "block" }}>
             <ToolbarSelect
@@ -155,7 +155,15 @@ export function StructuredFieldControls({
           </span>
         </label>
       )}
-      {slots.map((slot, index) => (
+      {slots.map((slot, index) => {
+        const current = getNode(data, slot.address);
+        const preview =
+          current === undefined || current === null
+            ? ""
+            : typeof current === "object"
+              ? JSON.stringify(current)
+              : String(current);
+        return (
         <div
           key={slot.address}
           data-structured-slot={slot.address}
@@ -166,8 +174,16 @@ export function StructuredFieldControls({
           ) : (
             <PiBracketsCurly size={20} />
           )}
-          <span style={{ flex: 1, overflowWrap: "anywhere" }}>
-            {startCase(slot.label)}
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+            <span style={{ display: "block" }}>{startCase(slot.label)}</span>
+            {preview && (
+              <span
+                title={preview}
+                style={{ display: "block", fontSize: 12, opacity: 0.6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              >
+                {preview.length > 80 ? `${preview.slice(0, 80)}…` : preview}
+              </span>
+            )}
           </span>
           <ToolbarIconButton
             aria-label={`${slot.present ? (onOpen ? "Edit" : "Focus") : "Create"} ${startCase(slot.label)}`}
@@ -232,7 +248,16 @@ export function StructuredFieldControls({
             />
           )}
         </div>
-      ))}
+        );
+      })}
+      {slots.length > 0 && (
+        <div
+          style={{
+            borderBottom: "1px solid color-mix(in srgb, currentColor 12%, transparent)",
+            margin: "3px 0",
+          }}
+        />
+      )}
       {(array || dictionary) && (
         <div
           style={{
