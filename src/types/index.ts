@@ -41,6 +41,8 @@ export const NODE_TYPE_VIEWS = [
   "text",
   "grid",
   "parent",
+  "media",
+  "content",
   "prompt",
 ] as const;
 export type NodeTypeView = Exclude<(typeof NODE_TYPE_VIEWS)[number], "">;

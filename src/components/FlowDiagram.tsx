@@ -225,10 +225,10 @@ function FlowDiagramContent({
           ? requestedView
           : undefined;
       const labelBelow = typeView
-        ? typeView === "icon-label"
+        ? typeView === "icon-label" || typeView === "media"
         : node.data.config?.labelBelow;
       const renderedType =
-        typeView === "object"
+        typeView === "media" || typeView === "content" || typeView === "object"
           ? "objectView"
           : typeView === "text"
             ? "text"
@@ -313,7 +313,9 @@ function FlowDiagramContent({
                 ...node.data.config,
                 ...(structured && form ? { ports } : {}),
                 ...(form ? { form: true } : {}),
-                ...(typeView
+                ...(typeView === "media" && !node.data.config?.icon ? { icon: "PiImageSquare" } : {}),
+              ...(typeView === "media" && !node.data.config?.icon ? { icon: "PiImageSquare" } : {}),
+              ...(typeView
                   ? { typeView, labelBelow: !!labelBelow }
                   : labelBelow
                     ? { labelBelow: true }

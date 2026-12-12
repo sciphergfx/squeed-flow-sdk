@@ -577,11 +577,11 @@ export function NodeTools({
       },
       { value: "grid", label: "Grid", view: "grid", icon: PiGridFour },
       { value: "parent", label: "Parent", view: "parent", icon: PiStack },
-      { value: "media", label: "Media", view: "icon-label", icon: PiFileSvg },
+      { value: "media", label: "Media", view: "media", icon: PiFileSvg },
       {
         value: "content",
         label: "Content",
-        view: "object",
+        view: "content",
         icon: PiTextAlignLeft,
       },
       {
@@ -716,11 +716,26 @@ export function NodeTools({
             config.readOnly || config.editable === false || customTypeView
           }
           onValueChange={(value) => {
-            const view = typeViewChoices.find(
-              (choice) => choice.value === value,
-            )?.view;
-            if (!view) return;
+            const choice = typeViewChoices.find(
+              (candidate) => candidate.value === value,
+            );
+            if (!choice) return;
+            const view = choice.view;
             each((id) => {
+              if (choice.value === "content") {
+                callbacks.onNodeContentFormatChange?.(id, "markdown");
+                if (typeof nodeById.get(id)?.data.config?.content !== "string")
+                  callbacks.onNodeContentChange?.(id, "");
+              } else if (choice.value === "media") {
+                callbacks.onNodeContentFormatChange?.(id, "jsx");
+                if (!Array.isArray(nodeById.get(id)?.data.config?.content))
+                  callbacks.onNodeContentChange?.(id, []);
+                callbacks.onNodeIconChange?.(id, "");
+                callbacks.onNodeLabelChange?.(id, "");
+              } else {
+                callbacks.onNodeContentChange?.(id, null as never);
+                callbacks.onNodeContentFormatChange?.(id, undefined as never);
+              }
               callbacks.onNodeTypeViewChange?.(id, view);
               setNodeViewMode(id, "default");
               callbacks.onNodeViewToggle?.(id);
