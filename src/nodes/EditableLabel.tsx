@@ -52,7 +52,7 @@ export const EditableLabel = ({
     if (committedRef.current) return;
     committedRef.current = true;
     const trimmed = editValue.trim();
-    if (trimmed && trimmed !== label) {
+    if (trimmed !== label) {
       callbacks.onNodeLabelChange?.(nodeId, trimmed);
     }
     onEditEnd();

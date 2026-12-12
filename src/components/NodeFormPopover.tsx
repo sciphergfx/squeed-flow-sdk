@@ -1,5 +1,5 @@
 import styled from "@emotion/styled";
-import { useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { resolveFormNode } from "../core/forms";
 import { FormDocumentContext, NodeForm } from "../nodes/NodeForm";
@@ -10,6 +10,7 @@ import { resolveStateForm } from "../utils/formState";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
 import { ToolbarCloseButton, ToolbarIconButton } from "./toolbarControls";
 import { PiArrowLeft } from "react-icons/pi";
+import { EditableLabel } from "../nodes/EditableLabel";
 
 const FormDialog = styled.dialog<{ $surface: string; $border: string }>`
   ${(props) => getInteractionSurface(props.$surface, props.$border)}
@@ -110,6 +111,7 @@ export function NodeFormPopover({
 }) {
   const { background, border, colorText } = useCustomColors();
   const { colorMode, config } = useFlowDiagramContext();
+  const [editingLabel, setEditingLabel] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const { data, schema, bindings, structured } = useContext(FormDocumentContext);
@@ -205,9 +207,16 @@ export function NodeFormPopover({
                         onClick={onBack}
                       />
                     )}
-                    <strong style={{ overflowWrap: "anywhere", minWidth: 0 }}>
-                      {label}
-                    </strong>
+                    <EditableLabel
+                      nodeId={nodeAddress}
+                      label={label}
+                      color="inherit"
+                      fontWeight="bold"
+                      fontSize="18px"
+                      isEditing={editingLabel}
+                      onEditStart={() => setEditingLabel(true)}
+                      onEditEnd={() => setEditingLabel(false)}
+                    />
                   </div>
                   <ToolbarCloseButton
                     aria-label="Close node configuration"
