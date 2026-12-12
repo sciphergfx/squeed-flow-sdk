@@ -418,7 +418,15 @@ export interface FlowDiagramCallbacks {
     positions: Record<string, { x: number; y: number }>,
   ) => void;
   onPromptSubmit?: (
-    request: { nodeId: string; prompt: string; temperature?: number },
+    request: {
+      nodeId: string;
+      prompt: string;
+      temperature?: number;
+      /** Bucket asset URLs attached to the prompt (sent to the model as images). */
+      attachments?: string[];
+      /** Selected content nodes: their bodies are rewritten instead of branching. */
+      targets?: string[];
+    },
     signal: AbortSignal,
   ) => Promise<void>;
   /** Fires when a node's collapse toggle is clicked */

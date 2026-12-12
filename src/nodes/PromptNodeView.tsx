@@ -66,7 +66,8 @@ export function PromptNodeView(props: FlowDiagramNode) {
     setError("");
     try {
       await callbacks.onPromptSubmit(
-        { nodeId: props.data.id, prompt, temperature },
+        // Selected nodes are edited in place; only an empty selection branches.
+        { nodeId: props.data.id, prompt, temperature, targets: selectedNodeIds.filter((id) => id !== props.data.id) },
         request.signal,
       );
     } catch (cause) {

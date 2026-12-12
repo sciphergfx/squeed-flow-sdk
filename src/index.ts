@@ -111,6 +111,7 @@ export {
   addTargetEdge,
   applyCollapsed,
   compileSqueed,
+  JSX_CONTENT_SEED,
   getNode,
   removeEdge,
   removeNode,

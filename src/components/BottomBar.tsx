@@ -583,7 +583,55 @@ const BottomBar = ({
                       boxSize={5}
                       color={dividerColor}
                     />
+                  </span>
+                </span>
+                <CollapseAllToggle />
+                <span style={{ display: isCollapsed ? "none" : "contents" }}>
+                  <span
+                    style={{
+                      display:
+                        config.bottomBarNavigation === false
+                          ? "none"
+                          : "contents",
+                    }}
+                  >
+                    <Icon
+                      mx={-1}
+                      as={PiLineVerticalThin}
+                      boxSize={5}
+                      color={dividerColor}
+                    />
+                    <CompactPropertyLayoutToggle />
+                    {config.bottomBarExtra && (
+                      <>
+                        {config.bottomBarNavigation !== false && (
+                          <Icon
+                            mx={-1}
+                            as={PiLineVerticalThin}
+                            boxSize={5}
+                            color={dividerColor}
+                            role="separator"
+                            aria-orientation="vertical"
+                          />
+                        )}
+                        {config.bottomBarExtra}
+                      </>
+                    )}
 
+                    <WorkflowControls />
+                    <Icon
+                      mx={-1}
+                      as={PiLineVerticalThin}
+                      boxSize={5}
+                      color={dividerColor}
+                    />
+                    <NodeGridControls />
+                    <Icon
+                      mx={-1}
+                      as={PiLineVerticalThin}
+                      boxSize={5}
+                      color={dividerColor}
+                    />
                     {/* Multi-select */}
                     <ToolbarTooltip
                       label={
@@ -617,7 +665,14 @@ const BottomBar = ({
                     >
                       <ToolbarIconButton
                         aria-label="Toggle drag mode"
-                        icon={<Icon as={PiHandGrabbing} boxSize={5} />}
+                        rememberAction
+                        icon={
+                          <Icon
+                            as={PiHandGrabbing}
+                            width="20px"
+                            height="20px"
+                          />
+                        }
                         size="sm"
                         variant="ghost"
                         color={isDragMode ? themeColor : colorInactive}
@@ -632,54 +687,8 @@ const BottomBar = ({
                     ) : nodeGridControlsTarget ? (
                       createPortal(<NodeGridControls />, nodeGridControlsTarget)
                     ) : null)}
-                  {config.bottomBarExtra && (
-                    <>
-                      {config.bottomBarNavigation !== false && (
-                        <Icon
-                          mx={-1}
-                          as={PiLineVerticalThin}
-                          boxSize={5}
-                          color={dividerColor}
-                          role="separator"
-                          aria-orientation="vertical"
-                        />
-                      )}
-                      {config.bottomBarExtra}
-                    </>
-                  )}
-
-                  <Icon
-                    mx={-1}
-                    as={PiLineVerticalThin}
-                    boxSize={5}
-                    color={dividerColor}
-                    role="separator"
-                    aria-orientation="vertical"
-                  />
-                  <CompactPropertyLayoutToggle />
-                </span>
-                <span
-                  style={{
-                    display:
-                      config.bottomBarNavigation === false ||
-                      (isCollapsed && !nodeGridOptions)
-                        ? "none"
-                        : "contents",
-                  }}
-                >
-                  <NodeGridControls />
                 </span>
                 <span style={{ display: isCollapsed ? "none" : "contents" }}>
-                  <Icon
-                    mx={-1}
-                    as={PiLineVerticalThin}
-                    boxSize={5}
-                    color={dividerColor}
-                    role="separator"
-                    aria-orientation="vertical"
-                  />
-                  <CollapseAllToggle />
-
                   {edgeMode !== "properties" && (
                     <>
                       <Icon
@@ -719,7 +728,6 @@ const BottomBar = ({
                       </ToolbarTooltip>
                     </>
                   )}
-                  <WorkflowControls />
                   {!readOnly && (
                     <span
                       style={{

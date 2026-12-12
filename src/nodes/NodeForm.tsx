@@ -69,7 +69,7 @@ export const FormDocumentContext = createContext<{
 }>({ callbacks: {} });
 
 /** Irregular field keys read better with an explicit label. */
-const FIELD_LABELS: Record<string, string> = { fallback: "Default" };
+const FIELD_LABELS: Record<string, string> = { fallback: "Default", contentFormat: "Format" };
 
 const Fields = styled.div<{ $colorMode: "light" | "dark" }>`
   --flow-form-input-radius: 16px;

@@ -143,6 +143,7 @@ export function EditableContent({
             nodeId={nodeId}
             content={content}
             format={format}
+            placeholder={placeholder}
             controls={previewControls}
             autoHeight={autoHeight && !nodeGridOptions?.fill}
             onEdit={

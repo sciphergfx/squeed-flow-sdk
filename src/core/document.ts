@@ -41,6 +41,7 @@ export type SqueedNodeKey =
   | "$icon"
   | "$content"
   | "$contentFormat"
+  | "$reply"
   | "$media"
   | "$collapsed"
   | "$parent"
@@ -154,6 +155,39 @@ export function setNodeProp(
       : withKey(node, key, value),
   );
 }
+
+/** Seed body for a jsx view: an example text that references the node output. */
+export const JSX_CONTENT_SEED = [
+  {
+    type: "container",
+    rawStyle: {
+      boxSizing: "border-box",
+      width: "100%",
+      minHeight: "350px",
+      padding: "24px",
+      backgroundColor: "#ffffff",
+      color: "#111113",
+      fontFamily:
+        "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    },
+    children: [
+      {
+        type: "text",
+        text: "Start Building interfaces",
+        rawStyle: { fontSize: "30px", fontWeight: "600", marginBottom: "-2px" },
+      },
+      {
+        type: "text",
+        text: '{{output || "Create an interface here with an assistant, pull from a workflow\'s output."}}',
+        rawStyle: {
+          fontSize: "20px",
+          color: "#52525b",
+          whiteSpace: "pre-wrap",
+        },
+      },
+    ],
+  },
+];
 
 export const setCollapsed = (
   json: FlowDocument,
@@ -561,6 +595,9 @@ export function compileSqueed(
         delete data.description.$edited;
       }
     }
+    if (src.$reply === true || data.config?.reply === true) {
+      data.config = { ...(data.config || {}), reply: true };
+    }
     if (src.$promptTurn && typeof src.$promptTurn === "object") {
       data.config = { ...data.config, promptTurn: src.$promptTurn };
     }
@@ -592,13 +629,30 @@ export function compileSqueed(
       typeof src.$content === "string" ||
       (src.$contentFormat === "jsx" && Array.isArray(src.$content))
     ) {
-      data.config = { ...data.config, content: src.$content };
       const contentFormat = src.$contentFormat ?? "markdown";
       if (!["markdown", "html", "jsx"].includes(contentFormat))
         throw new Error(
           "Invalid content format: expected markdown, html, or jsx.",
         );
-      data.config.contentFormat = contentFormat;
+      // An empty jsx body renders the seeded reference example instead of a blank node.
+      const empty =
+        typeof src.$content === "string"
+          ? !src.$content.trim()
+          : !src.$content.length;
+      data.config = {
+        ...data.config,
+        content:
+          contentFormat === "jsx" && empty && !src.$media
+            ? JSX_CONTENT_SEED
+            : src.$content,
+        contentFormat,
+      };
+      // Every jsx body opts into the existing hover reply prompt.
+      if (contentFormat === "jsx" && src.$reply !== false)
+        data.config = { ...data.config, reply: true };
+      // jsx and media bodies share the 30px surface radius.
+      if (contentFormat === "jsx" && !src.$borderRadius)
+        data.viewProps = { ...data.viewProps, borderRadius: 30 };
       if (!src.$view) data.type = "objectView";
     }
     if (

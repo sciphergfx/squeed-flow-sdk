@@ -177,7 +177,6 @@ export function DiagramAppearanceControls() {
   const BackgroundIcon = backgrounds[backgroundVariant].icon;
   return (
     <>
-      <ToolbarDivider />
       <ToolbarSelect
         aria-label="Node spacing"
         title={`Spacing: ${Math.round(spacing * 100)}%`}

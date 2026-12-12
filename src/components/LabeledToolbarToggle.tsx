@@ -47,6 +47,7 @@ export function LabeledToolbarToggle({
       <ToolbarIconButton
         aria-label={label}
         aria-pressed={checked}
+        rememberAction={false}
         icon={
           <>
             {icon}

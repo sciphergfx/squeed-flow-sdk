@@ -313,8 +313,17 @@ function FlowDiagramContent({
                 ...node.data.config,
                 ...(structured && form ? { ports } : {}),
                 ...(form ? { form: true } : {}),
-                ...(typeView === "media" && !node.data.config?.icon ? { icon: "PiImageSquare" } : {}),
-              ...(typeView === "media" && !node.data.config?.icon ? { icon: "PiImageSquare" } : {}),
+                // Media icons follow the kind: cast, video, otherwise image.
+                ...(typeView === "media" && !node.data.config?.icon
+                  ? {
+                      icon:
+                        node.data.config?.media === "cast"
+                          ? "PiVideoCamera"
+                          : node.data.config?.media === "video"
+                            ? "PiVideo"
+                            : "PiImageSquare",
+                    }
+                  : {}),
               ...(typeView
                   ? { typeView, labelBelow: !!labelBelow }
                   : labelBelow

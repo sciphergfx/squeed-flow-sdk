@@ -70,13 +70,19 @@ export const ObjectNodeView = (props) => {
             labelBelow: true,
             icon:
               props.data.config?.icon ||
-              (hasContent
-                ? props.data.config?.contentFormat === "html"
-                  ? "PiFileHtml"
-                  : props.data.config?.contentFormat === "jsx"
-                    ? "PiFileJsx"
-                    : "https://squeed.co/squeed.svg"
-                : "PiBracketsCurly"),
+              (props.data.config?.media
+                ? props.data.config.media === "cast"
+                  ? "PiVideoCamera"
+                  : props.data.config.media === "video"
+                    ? "PiVideo"
+                    : "PiImageSquare"
+                : hasContent
+                  ? props.data.config?.contentFormat === "html"
+                    ? "PiFileHtml"
+                    : props.data.config?.contentFormat === "jsx"
+                      ? "PiFileJsx"
+                      : "https://squeed.co/squeed.svg"
+                  : "PiBracketsCurly"),
           },
         }}
         onExpand={() => actions.restoreNodeView(props.data.id)}
@@ -233,14 +239,17 @@ export const ObjectNodeView = (props) => {
                       onDraftChange={props.onContentDraftChange}
                       plainText={props.contentPlainText}
                       placeholder={
-                        props.contentPlaceholder ??
-                        diagramConfig.nodePlaceholder?.(
-                          props.data.id,
-                          props.data,
-                        ) ??
-                        (props.data.config?.promptTurn
-                          ? "Thinking..."
-                          : undefined)
+                        // Media bodies carry their own surface; no content hint.
+                        props.data.config?.media
+                          ? ""
+                          : (props.contentPlaceholder ??
+                            diagramConfig.nodePlaceholder?.(
+                              props.data.id,
+                              props.data,
+                            ) ??
+                            (props.data.config?.promptTurn
+                              ? "Thinking..."
+                              : undefined))
                       }
                     />
                   </Flex>

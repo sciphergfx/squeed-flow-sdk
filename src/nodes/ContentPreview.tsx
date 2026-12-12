@@ -56,6 +56,7 @@ export function ContentPreview({
   autoHeight = false,
   nodeId,
   controls = true,
+  placeholder,
 }: {
   content: NodeContent;
   format: Exclude<ContentFormat, "markdown">;
@@ -63,8 +64,9 @@ export function ContentPreview({
   autoHeight?: boolean;
   nodeId?: string;
   controls?: boolean;
+  placeholder?: string;
 }) {
-  const { config, colorMode, callbacks } = useFlowDiagramContext();
+  const { config, colorMode, callbacks, readOnly } = useFlowDiagramContext();
   const { nodeById } = useFlowData();
   const savedHeight = nodeId
     ? nodeById.get(nodeId)?.data.viewProps?.height
@@ -88,7 +90,11 @@ export function ContentPreview({
   // Empty content is not invalid JSX: a node switched to the jsx format before
   // its content is written must render empty, not "Unexpected end of JSON input".
   const hasContent =
-    typeof content === "string" ? content.trim().length > 0 : content != null;
+    typeof content === "string"
+      ? content.trim().length > 0
+      : Array.isArray(content)
+        ? content.length > 0
+        : content != null;
   if (format === "jsx" && !contentError && hasContent) {
     try {
       const parsed =
@@ -479,7 +485,13 @@ export function ContentPreview({
               colorMode={colorMode}
               fillHeight={!autoHeight || fullscreen}
             />
-          ) : !hasContent ? null : (
+          ) : !hasContent ? (
+            placeholder && config.editable && !readOnly ? (
+              <Box role="status" opacity={0.6} fontSize="14px" p={2}>
+                {placeholder}
+              </Box>
+            ) : null
+          ) : (
             <Box role="status" fontSize="14px">
               JSX content renderer is not available.
             </Box>
