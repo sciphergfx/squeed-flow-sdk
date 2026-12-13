@@ -749,6 +749,10 @@ export function NodeTools({
                   callbacks.onNodeContentChange?.(id, []);
                 callbacks.onNodeIconChange?.(id, "");
                 callbacks.onNodeLabelChange?.(id, "");
+              } else if (choice.value === "prompt") {
+                callbacks.onNodeContentFormatChange?.(id, "markdown");
+                if (typeof nodeById.get(id)?.data.config?.content !== "string")
+                  callbacks.onNodeContentChange?.(id, "");
               } else {
                 callbacks.onNodeContentChange?.(id, null as never);
                 callbacks.onNodeContentFormatChange?.(id, undefined as never);

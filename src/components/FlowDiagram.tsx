@@ -1,9 +1,9 @@
 import { Box } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
+import { compileSqueed, getNode, JSX_CONTENT_SEED } from "../core/document";
+import { bindDocumentCallbacks } from "../core/documentBinding";
 import { resolveFormNode } from "../core/forms";
 import { isColorOnlyUpdate, recolorGraph } from "../core/recolorGraph";
-import { bindDocumentCallbacks } from "../core/documentBinding";
-import { compileSqueed, getNode } from "../core/document";
 import { EDGE_REVEAL_STYLES } from "../engine/EdgeReveal";
 import { EDGE_TRACE_ANIMATION_STYLES } from "../engine/EdgeTraceAnimation";
 import { NODE_BORDER_ANIMATION_STYLES } from "../engine/NodeBorderAnimation";
@@ -312,6 +312,15 @@ function FlowDiagramContent({
                 : {}),
               config: {
                 ...node.data.config,
+                ...(node.data.config?.contentFormat === "jsx" &&
+                (node.data.config?.content === undefined ||
+                  node.data.config?.content === null ||
+                  (typeof node.data.config.content === "string"
+                    ? !node.data.config.content.trim()
+                    : Array.isArray(node.data.config.content) &&
+                      !node.data.config.content.length))
+                  ? { content: JSX_CONTENT_SEED }
+                  : {}),
                 ...(structured && form ? { ports } : {}),
                 ...(form ? { form: true } : {}),
                 // Media icons follow the kind: cast, video, otherwise image.
@@ -327,7 +336,7 @@ function FlowDiagramContent({
                               : "PiImageSquare",
                     }
                   : {}),
-              ...(typeView
+                ...(typeView
                   ? { typeView, labelBelow: !!labelBelow }
                   : labelBelow
                     ? { labelBelow: true }

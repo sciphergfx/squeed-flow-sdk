@@ -647,8 +647,8 @@ export function compileSqueed(
             : src.$content,
         contentFormat,
       };
-      // Every jsx body opts into the existing hover reply prompt.
-      if (contentFormat === "jsx" && src.$reply !== false)
+      // Every content body opts into the reply prompt unless explicitly disabled.
+      if (src.$reply !== false)
         data.config = { ...data.config, reply: true };
       // jsx and media bodies share the 30px surface radius.
       if (contentFormat === "jsx" && !src.$borderRadius)

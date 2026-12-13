@@ -1,5 +1,12 @@
 import { Box, HStack, IconButton } from "@chakra-ui/react";
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { PiMinusBold, PiPlusBold } from "react-icons/pi";
 import { useFlowDiagramContext } from "../components/FlowDiagramContext";
 import { FlowPort, type FlowPortProps } from "../components/FlowPort";
@@ -72,7 +79,6 @@ const NodeView = ({
   );
   const [formOpen, setFormOpen] = useState(false);
 
-
   const id = nodeData?.id;
   // The collapse pill anchors to whatever the node actually renders (an icon
   // square, an object table, a text block), not to the node wrapper box, so it
@@ -85,7 +91,7 @@ const NodeView = ({
     boxW: number;
     boxH: number;
   }>();
-    const pillParentRef = useRef<HTMLDivElement>(null);
+  const pillParentRef = useRef<HTMLDivElement>(null);
   const pillKey = `${nodeData?.config?.collapsed}:${nodeViewModes[id]}:${direction}`;
   useLayoutEffect(() => {
     const box = pillParentRef.current ?? nodeRef.current;
@@ -337,7 +343,7 @@ const NodeView = ({
     nodeData?.type === "text" &&
     !nodeData?.config?.parentContainer &&
     !nodeData?.config?.form;
-  const formAvailable = !!nodeData?.config?.form || textForm;
+  const formAvailable = textForm || nodeData?.config?.form !== null;
   const formHandlers = {
     tabIndex: formAvailable ? 0 : undefined,
     "aria-haspopup": formAvailable ? ("dialog" as const) : undefined,
@@ -351,8 +357,13 @@ const NodeView = ({
         !event.currentTarget.contains(event.target as Node) ||
         (event.target instanceof Element &&
           event.target.closest(
-            "button, input, textarea, select, a, [contenteditable=true], [data-flow-content]",
-          ))
+            "button, input, textarea, select, a, [contenteditable=true]",
+          )) ||
+        (event.target instanceof Element &&
+          !nodeData?.config?.media &&
+          nodeData?.config?.contentFormat !== "jsx" &&
+          nodeData?.config?.contentFormat !== "html" &&
+          !!event.target.closest("[data-flow-content]"))
       )
         return;
       event.preventDefault();
@@ -739,7 +750,13 @@ const NodeView = ({
             )}
           </>
         )}
-      <Box ref={pillParentRef} position="relative" display="flex" h="100%" w="100%">
+      <Box
+        ref={pillParentRef}
+        position="relative"
+        display="flex"
+        h="100%"
+        w="100%"
+      >
         {hasChildren &&
           !nodeData?.config?.parentContainer &&
           nodeData?.config?.collapsed !== undefined &&
@@ -821,7 +838,12 @@ const NodeView = ({
           onEditEnd: () => setIsEditing(false),
         })}
       </Box>
-      <NodeSubtitle data={nodeData} caption={!!nodeData.config?.labelBelow && nodeViewModes[id] !== "properties"} />
+      <NodeSubtitle
+        data={nodeData}
+        caption={
+          !!nodeData.config?.labelBelow && nodeViewModes[id] !== "properties"
+        }
+      />
     </Box>
   );
 };

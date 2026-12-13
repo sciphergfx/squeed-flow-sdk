@@ -2386,7 +2386,7 @@ function Canvas(props: CanvasProps) {
     : null;
   const connectionsAllowed = !nodeGridMode || !!props.nodeGridConnections;
 
-  const isHeavyGraph = nodes.length > 20;
+  const isHeavyGraph = nodes.length > 50;
   const rootClass = [
     "flow-sdk-canvas",
     drawMode && connectionsAllowed ? "flow-sdk-draw" : "",
