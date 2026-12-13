@@ -23,6 +23,106 @@ import {
 } from "../utils/structuredForms";
 import { FormDocumentContext } from "./NodeForm";
 
+/** Map entries rendered as inline name/value rows with an add button. */
+function KeyValueRows({
+  label,
+  address,
+  value,
+  change,
+  open,
+  disabled,
+}: {
+  label: string;
+  address: string;
+  value: unknown;
+  change: (address: string, next: unknown) => void;
+  open?: (address: string) => void;
+  disabled: boolean;
+}) {
+  const [key, setKey] = useState("");
+  const [draft, setDraft] = useState("");
+  const entries =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.entries(value as Record<string, unknown>)
+      : [];
+  const add = () => {
+    if (!key || key.includes(".") || entries.some(([entry]) => entry === key))
+      return;
+    change(`${address}.${key}`, draft);
+    setKey("");
+    setDraft("");
+  };
+  return (
+    <div data-structured-slot={address} style={{ display: "grid", gap: 6, minWidth: 0 }}>
+      <span style={{ fontWeight: 500 }}>{startCase(label)}</span>
+      {entries.map(([entry, item]) => (
+        <div key={entry} style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
+          <span style={{ flex: "0 1 40%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+            {entry}
+          </span>
+          <input
+            aria-label={`${startCase(label)} ${entry}`}
+            value={
+              typeof item === "string"
+                ? item
+                : item === undefined || item === null
+                  ? ""
+                  : JSON.stringify(item)
+            }
+            disabled={disabled}
+            onChange={(event) => change(`${address}.${entry}`, event.target.value)}
+          />
+          {open && item && typeof item === "object" && (
+            <ToolbarIconButton
+              aria-label={`Edit ${startCase(label)} ${entry}`}
+              icon={<PiMagnifyingGlass size={18} />}
+              size="sm"
+              variant="ghost"
+              disabled={disabled}
+              onClick={() => open(`${address}.${entry}`)}
+            />
+          )}
+          <ToolbarIconButton
+            aria-label={`Remove ${startCase(label)} ${entry}`}
+            icon={<PiTrash size={18} />}
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() => change(`${address}.${entry}`, undefined)}
+          />
+        </div>
+      ))}
+      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <input
+          aria-label={`New ${startCase(label)} property`}
+          placeholder="Property name"
+          value={key}
+          disabled={disabled}
+          onChange={(event) => setKey(event.target.value)}
+        />
+        <input
+          aria-label={`New ${startCase(label)} value`}
+          placeholder="Value"
+          value={draft}
+          disabled={disabled}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") add();
+          }}
+        />
+        <ToolbarIconButton
+          aria-label={`Add ${startCase(label)} property`}
+          icon={<PiPlus size={20} />}
+          size="sm"
+          variant="ghost"
+          disabled={disabled || !key}
+          onClick={add}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function StructuredFieldControls({
   nodeAddress,
   onOpen,
@@ -157,6 +257,29 @@ export function StructuredFieldControls({
       )}
       {slots.map((slot, index) => {
         const current = getNode(data, slot.address);
+        const slotContainer = structured.containers.get(slot.nodeId);
+        if (slot.present && slotContainer?.type.kind === "object" && slotContainer.type.additionalProperties) {
+          return (
+            <KeyValueRows
+              key={slot.address}
+              label={slot.label}
+              address={slot.address}
+              value={current}
+              change={change}
+              open={
+                onOpen
+                  ? (childAddress) => {
+                      const owner = [...structured.containers.entries()].find(
+                        ([, entry]) => entry.address === childAddress,
+                      )?.[0];
+                      if (owner) onOpen(owner);
+                    }
+                  : undefined
+              }
+              disabled={disabled}
+            />
+          );
+        }
         const preview =
           current === undefined || current === null
             ? ""

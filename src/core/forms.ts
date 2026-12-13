@@ -249,7 +249,7 @@ export function formValueError(
           formValueError(type.additionalProperties!, entry, true),
       )
     )
-      return "Invalid dictionary value";
+      return "Invalid value";
     return Object.entries(type.properties).some(([key, property]) =>
       formValueError(
         property.type,

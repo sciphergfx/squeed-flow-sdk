@@ -1,5 +1,5 @@
-import { formOptions, formValueError, type FormSchema } from "../core/forms";
 import { getNode, type FlowDocument } from "../core/document";
+import { formOptions, formValueError, type FormSchema } from "../core/forms";
 import type { ContractType } from "../core/workflowContract";
 import type { FlowDiagramEdge, FlowDiagramNode } from "../types";
 import { applyStateEdits, type StateFormBinding } from "./formState";
@@ -206,7 +206,9 @@ export function projectStructuredForms(
       throw new Error("Structured form exceeds the flow node limit.");
     const value = getNode(state, address);
     const type = valueType(declared, value);
-    const scalar = type.kind !== "object" && type.kind !== "array";
+    const scalar =
+      declared.kind === "json" ||
+      (type.kind !== "object" && type.kind !== "array");
     result.containers.set(owner, { address, type, declared, scalar });
     const schemaName = `__form:${owner}`;
     const fields = { ...result.bindings[owner]?.fields };
@@ -230,7 +232,11 @@ export function projectStructuredForms(
       type.kind === "object"
         ? {
             // $keys are reserved node metadata, never form fields.
-            ...Object.fromEntries(Object.entries(type.properties ?? {}).filter(([key]) => !key.startsWith("$"))),
+            ...Object.fromEntries(
+              Object.entries(type.properties ?? {}).filter(
+                ([key]) => !key.startsWith("$"),
+              ),
+            ),
             ...Object.fromEntries(
               Object.keys(value ?? {})
                 .filter(
@@ -240,7 +246,8 @@ export function projectStructuredForms(
                     !Object.prototype.hasOwnProperty.call(
                       type.properties,
                       key,
-                    ) && type.additionalProperties,
+                    ) &&
+                    type.additionalProperties,
                 )
                 .map((key) => [
                   key,

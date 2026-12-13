@@ -514,13 +514,15 @@ function InlineEntries({
             </button>
           </div>
         ))}
-        <button
-          type="button"
+        <ToolbarIconButton
+          aria-label="Add entry"
+          title="Add entry"
+          icon={<PiPlus size={18} />}
+          size="sm"
+          variant="ghost"
           disabled={disabled}
           onClick={() => onChange({ ...obj, [nextKey()]: "" })}
-        >
-          Add entry
-        </button>
+        />
       </div>
     );
   }
