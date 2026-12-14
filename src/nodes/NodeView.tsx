@@ -371,9 +371,10 @@ const NodeView = ({
       if (selectedNodeIds.length !== 1 || selectedNodeIds[0] !== id) {
         setSelectedNodeIds([id]);
       }
+
+      if (callbacks.onNodeDoubleClick?.(id, nodeData) === true) return;
       if (onOpenView) onOpenView();
       else setFormOpen(true);
-      callbacks.onNodeDoubleClick?.(id, nodeData);
     },
     onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (

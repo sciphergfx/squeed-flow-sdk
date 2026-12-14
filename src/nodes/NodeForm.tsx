@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import { startCase } from "lodash";
 import {
   createContext,
+  Fragment,
   useContext,
   useEffect,
   useId,
@@ -11,8 +12,8 @@ import {
   useState,
 } from "react";
 import {
-  PiArrowLeft,
   PiArrowCounterClockwise,
+  PiArrowLeft,
   PiCaretDown,
   PiCheck,
   PiFile,
@@ -27,6 +28,7 @@ import {
   ToolbarIconButton,
   ToolbarSelect,
 } from "../components/toolbarControls";
+import { getNode, type FlowDocument } from "../core/document";
 import {
   conditionMatches,
   formOptions,
@@ -39,7 +41,6 @@ import {
   type FormRequest,
   type FormSchema,
 } from "../core/forms";
-import { getNode, type FlowDocument } from "../core/document";
 import type { ContractProperty } from "../core/workflowContract";
 import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
@@ -69,7 +70,10 @@ export const FormDocumentContext = createContext<{
 }>({ callbacks: {} });
 
 /** Irregular field keys read better with an explicit label. */
-const FIELD_LABELS: Record<string, string> = { fallback: "Default", contentFormat: "Format" };
+const FIELD_LABELS: Record<string, string> = {
+  fallback: "Default",
+  contentFormat: "Format",
+};
 
 const Fields = styled.div<{ $colorMode: "light" | "dark" }>`
   --flow-form-input-radius: 16px;
@@ -309,10 +313,18 @@ function ToolPicker({
           />
         }
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            width: "100%",
+          }}
+        >
           {filtered.map((value) => {
             const isSelected = (selected ?? []).includes(value);
-            const selectedBackground = "color-mix(in srgb, currentColor 10%, transparent)";
+            const selectedBackground =
+              "color-mix(in srgb, currentColor 10%, transparent)";
             return (
               <button
                 key={value}
@@ -343,14 +355,19 @@ function ToolPicker({
                     : "rgba(0,0,0,0.05)";
                 }}
                 onMouseLeave={(event) => {
-                  event.currentTarget.style.background = isSelected ? selectedBackground : "transparent";
+                  event.currentTarget.style.background = isSelected
+                    ? selectedBackground
+                    : "transparent";
                 }}
               >
                 <span style={{ flex: 1, minWidth: 0 }}>{value}</span>
                 <PiCheck
                   size={16}
                   aria-hidden="true"
-                  style={{ flexShrink: 0, visibility: isSelected ? "visible" : "hidden" }}
+                  style={{
+                    flexShrink: 0,
+                    visibility: isSelected ? "visible" : "hidden",
+                  }}
                 />
               </button>
             );
@@ -418,7 +435,8 @@ function InlineEntries({
     const nextKey = () => {
       let index = Object.keys(obj).length + 1;
       let key = `entry${index}`;
-      while (Object.prototype.hasOwnProperty.call(obj, key)) key = `entry${++index}`;
+      while (Object.prototype.hasOwnProperty.call(obj, key))
+        key = `entry${++index}`;
       return key;
     };
     // Values that are just a redundant `{ name }` (e.g. a tool registry keyed
@@ -437,7 +455,14 @@ function InlineEntries({
         }
       };
       return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+            width: "100%",
+          }}
+        >
           {names.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {names.map((name, index) => (
@@ -450,7 +475,8 @@ function InlineEntries({
                     padding: "6px 6px 6px 14px",
                     borderRadius: 24,
                     color: accent,
-                    background: "color-mix(in srgb, currentColor 12%, transparent)",
+                    background:
+                      "color-mix(in srgb, currentColor 12%, transparent)",
                   }}
                 >
                   {name}
@@ -471,12 +497,25 @@ function InlineEntries({
               ))}
             </div>
           )}
-          <ToolPicker options={options} onPick={toggleName} disabled={disabled} label={label} selected={names} />
+          <ToolPicker
+            options={options}
+            onPick={toggleName}
+            disabled={disabled}
+            label={label}
+            selected={names}
+          />
         </div>
       );
     }
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          width: "100%",
+        }}
+      >
         {Object.entries(obj).map(([key, item], index) => (
           <div style={rowStyle} key={`${index}:${key}`}>
             <input
@@ -487,7 +526,8 @@ function InlineEntries({
               disabled={disabled}
               onChange={(event) => {
                 const next: Record<string, unknown> = {};
-                for (const [k, v] of Object.entries(obj)) next[k === key ? event.target.value : k] = v;
+                for (const [k, v] of Object.entries(obj))
+                  next[k === key ? event.target.value : k] = v;
                 onChange(next);
               }}
             />
@@ -497,7 +537,9 @@ function InlineEntries({
               placeholder="value"
               value={typeof item === "string" ? item : JSON.stringify(item)}
               disabled={disabled}
-              onChange={(event) => onChange({ ...obj, [key]: parse(event.target.value) })}
+              onChange={(event) =>
+                onChange({ ...obj, [key]: parse(event.target.value) })
+              }
             />
             <button
               type="button"
@@ -528,7 +570,14 @@ function InlineEntries({
   }
   const arr = Array.isArray(value) ? value : [];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 8,
+        width: "100%",
+      }}
+    >
       {arr.map((item, index) => (
         <div style={{ ...rowStyle, alignItems: "flex-start" }} key={index}>
           <textarea
@@ -536,7 +585,9 @@ function InlineEntries({
             aria-label={`${label} item ${index + 1}`}
             placeholder="Item"
             rows={2}
-            value={typeof item === "string" ? item : JSON.stringify(item, null, 2)}
+            value={
+              typeof item === "string" ? item : JSON.stringify(item, null, 2)
+            }
             disabled={disabled}
             onChange={(event) => {
               const next = [...arr];
@@ -549,7 +600,9 @@ function InlineEntries({
             aria-label={`Remove ${label} ${index + 1}`}
             disabled={disabled}
             style={removeStyle}
-            onClick={() => onChange(arr.filter((_, position) => position !== index))}
+            onClick={() =>
+              onChange(arr.filter((_, position) => position !== index))
+            }
           >
             <PiTrash size={12} aria-hidden="true" />
           </button>
@@ -711,8 +764,15 @@ function Field({
   // a simple list of names.
   const recordValue =
     property.type.kind === "object"
-      ? (property.type as { kind: "object"; additionalProperties?: { kind: string; properties?: Record<string, { kind: string }> } })
-          .additionalProperties
+      ? (
+          property.type as {
+            kind: "object";
+            additionalProperties?: {
+              kind: string;
+              properties?: Record<string, { kind: string }>;
+            };
+          }
+        ).additionalProperties
       : undefined;
   const nameOnly =
     (!!recordValue &&
@@ -768,9 +828,7 @@ function Field({
     (dynamic && remote?.key === optionKey && remote.error) ||
     (!runtimeBound && formValueError(property.type, value, required));
   const fieldKey = address.split(".").pop()!;
-  const label = startCase(
-    config.$label ?? FIELD_LABELS[fieldKey] ?? fieldKey,
-  );
+  const label = startCase(config.$label ?? FIELD_LABELS[fieldKey] ?? fieldKey);
   // Actionable placeholders: what to pick or type beats a bare "Optional".
   const placeholder =
     control === "select"
@@ -1180,7 +1238,10 @@ function Field({
             multiple && itemKind === "string" ? (
               <>
                 {(dynamic || !!options?.length) && (
-                  <span data-form-select="" style={{ display: "block", width: "100%" }}>
+                  <span
+                    data-form-select=""
+                    style={{ display: "block", width: "100%" }}
+                  >
                     <ToolbarSelect
                       aria-label={`Add ${label}`}
                       disabled={disabled}
@@ -1195,7 +1256,10 @@ function Field({
                         setCustomItem(false);
                         const option = options[Number(next)];
                         const current = Array.isArray(value) ? value : [];
-                        if (option && !current.some((item) => item === option.value))
+                        if (
+                          option &&
+                          !current.some((item) => item === option.value)
+                        )
                           commit([...current, option.value]);
                       }}
                     >
@@ -1355,7 +1419,10 @@ function Field({
                             ? (value as unknown[]).filter(
                                 (item) => item !== option.value,
                               )
-                            : [...(Array.isArray(value) ? value : []), option.value]
+                            : [
+                                ...(Array.isArray(value) ? value : []),
+                                option.value,
+                              ]
                           : option.value,
                       )
                     }
@@ -1383,11 +1450,18 @@ function Field({
           readOnly={!!bindingPreview}
           type={
             !bindingPreview &&
-            (property.type.kind === "number" || property.type.kind === "integer")
+            (property.type.kind === "number" ||
+              property.type.kind === "integer")
               ? "number"
               : "text"
           }
-          step={bindingPreview ? undefined : property.type.kind === "integer" ? 1 : "any"}
+          step={
+            bindingPreview
+              ? undefined
+              : property.type.kind === "integer"
+                ? 1
+                : "any"
+          }
           value={bindingPreview || draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={bindingPreview ? undefined : commitDraft}
@@ -1573,24 +1647,71 @@ function NodeFormFields({
     if (!sections.has(section)) sections.set(section, []);
     sections.get(section)!.push(entry);
   }
+  // Declared key/value fields sit at their position; child objects stay on their nodes.
+  const declaredType = (structured?.containers.get(nodeAddress)?.declared ??
+    bound?.type) as { properties?: Record<string, unknown> } | undefined;
+  const declared = Object.keys(declaredType?.properties ?? {});
+  const slots = [...(structured?.slots.values() ?? [])].filter(
+    (slot) => slot.owner === nodeAddress,
+  );
+  const propertyTypes = (declaredType?.properties ?? {}) as Record<
+    string,
+    { type?: { kind?: string; additionalProperties?: unknown } } | undefined
+  >;
+  // Workflow steps place JSON fields inline; diagram objects keep child data on their node.
+  const workflowStep = /^(WorkflowEditor|Step)/.test(
+    String(structured?.sourceBindings[nodeAddress]?.type ?? ""),
+  );
+  const inlineSlots = workflowStep
+    ? slots
+        .filter((slot) => {
+          const type = propertyTypes[slot.field]?.type;
+          return (
+            slot.present &&
+            !!type &&
+            (type.kind === "json" || !!type.additionalProperties)
+          );
+        })
+        .map((slot) => slot.field)
+    : [];
+  const ordered = [...new Set([...entries.map(([key]) => key), ...inlineSlots])]
+    .map((key) => ({
+      key,
+      entry: entries.find(([name]) => name === key),
+      at: declared.indexOf(key),
+    }))
+    .sort(
+      (a, b) =>
+        (a.at < 0 ? declared.length : a.at) -
+        (b.at < 0 ? declared.length : b.at),
+    );
   const renderField = ([key, property]: (typeof entries)[number]) => (
-    <Field
-      key={`${node?.id ?? nodeAddress}:${key}`}
-      request={{
-        data,
-        address: scalar ? stateAddress : `${stateAddress}.${key}`,
-        nodeAddress: stateAddress,
-        nodeId: typeof node?.id === "string" ? node.id : undefined,
-      }}
-      property={property}
-      config={resolved.fields[key] ?? {}}
-      value={scalar ? node : node?.[key]}
-      disabled={
-        readOnly ||
-        config.editable === false ||
-        !(editable ?? !!callbacks.onJsonChange)
-      }
-    />
+    <Fragment key={`${node?.id ?? nodeAddress}:${key}:slot`}>
+      {structured && (
+        <StructuredFieldControls
+          nodeAddress={nodeAddress}
+          field={key}
+          onOpen={onOpen}
+        />
+      )}
+      <Field
+        key={`${node?.id ?? nodeAddress}:${key}`}
+        request={{
+          data,
+          address: scalar ? stateAddress : `${stateAddress}.${key}`,
+          nodeAddress: stateAddress,
+          nodeId: typeof node?.id === "string" ? node.id : undefined,
+        }}
+        property={property}
+        config={resolved.fields[key] ?? {}}
+        value={scalar ? node : node?.[key]}
+        disabled={
+          readOnly ||
+          config.editable === false ||
+          !(editable ?? !!callbacks.onJsonChange)
+        }
+      />
+    </Fragment>
   );
   return (
     <Fields
@@ -1600,7 +1721,11 @@ function NodeFormFields({
       onDoubleClick={(event) => event.stopPropagation()}
     >
       {structured && (
-        <StructuredFieldControls nodeAddress={nodeAddress} onOpen={onOpen} />
+        <StructuredFieldControls
+          nodeAddress={nodeAddress}
+          skip={slots.map((slot) => slot.field)}
+          onOpen={onOpen}
+        />
       )}
       {!structured &&
         bound &&
@@ -1614,19 +1739,33 @@ function NodeFormFields({
             disabled={readOnly || config.editable === false || !editable}
           />
         )}
-      {[...sections].map(([section, fields]) =>
-        sectioned && fields.length > 1 ? (
-          <details key={section} open>
-            <summary>
-              <span>{section}</span>
-              <PiCaretDown size={16} aria-hidden="true" />
-            </summary>
-            {fields.map(renderField)}
-          </details>
-        ) : (
-          fields.map(renderField)
-        ),
-      )}
+      {!inlineSlots.length &&
+        [...sections].map(([section, fields]) =>
+          sectioned && fields.length > 1 ? (
+            <details key={section} open>
+              <summary>
+                <span>{section}</span>
+                <PiCaretDown size={16} aria-hidden="true" />
+              </summary>
+              {fields.map(renderField)}
+            </details>
+          ) : (
+            fields.map(renderField)
+          ),
+        )}
+      {!!inlineSlots.length &&
+        ordered.map(({ key, entry }) => (
+          <Fragment key={`${node?.id ?? nodeAddress}:${key}:row`}>
+            {structured && (
+              <StructuredFieldControls
+                nodeAddress={nodeAddress}
+                field={key}
+                onOpen={onOpen}
+              />
+            )}
+            {entry && renderField(entry)}
+          </Fragment>
+        ))}
     </Fields>
   );
 }

@@ -41,6 +41,7 @@ function KeyValueRows({
 }) {
   const [key, setKey] = useState("");
   const [draft, setDraft] = useState("");
+  const [adding, setAdding] = useState(false);
   const entries =
     value && typeof value === "object" && !Array.isArray(value)
       ? Object.entries(value as Record<string, unknown>)
@@ -51,6 +52,7 @@ function KeyValueRows({
     change(`${address}.${key}`, draft);
     setKey("");
     setDraft("");
+    setAdding(false);
   };
   return (
     <div data-structured-slot={address} style={{ display: "grid", gap: 6, minWidth: 0 }}>
@@ -92,6 +94,7 @@ function KeyValueRows({
           />
         </div>
       ))}
+      {adding ? (
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
         <input
           aria-label={`New ${startCase(label)} property`}
@@ -119,15 +122,31 @@ function KeyValueRows({
           onClick={add}
         />
       </div>
+      ) : (
+        <ToolbarIconButton
+          aria-label={`Add ${startCase(label)} property`}
+          icon={<PiPlus size={20} />}
+          size="sm"
+          variant="ghost"
+          disabled={disabled}
+          onClick={() => setAdding(true)}
+        />
+      )}
     </div>
   );
 }
 
 export function StructuredFieldControls({
   nodeAddress,
+  field,
+  skip,
   onOpen,
 }: {
   nodeAddress: string;
+  /** Render only this field's slot (used to place slots in the form order). */
+  field?: string;
+  /** Fields rendered by their own form row, skipped here. */
+  skip?: string[];
   onOpen?: (nodeAddress: string) => void;
 }) {
   const { structured, data, callbacks, editable, onFieldCreate } =
@@ -160,8 +179,11 @@ export function StructuredFieldControls({
         ? "Text"
         : startCase(type.kind);
   const slots = [...structured.slots.values()].filter(
-    (slot) => slot.owner === nodeAddress,
+    (slot) =>
+      slot.owner === nodeAddress &&
+      (field ? slot.field === field : !skip?.includes(slot.field)),
   );
+  if (!slots.length) return null;
   const change = (address: string, next: unknown) =>
     callbacks.onFormChange?.({
       data,
@@ -377,7 +399,7 @@ export function StructuredFieldControls({
         <div
           style={{
             borderBottom: "1px solid color-mix(in srgb, currentColor 12%, transparent)",
-            margin: "3px 0",
+            margin: "10px 0",
           }}
         />
       )}

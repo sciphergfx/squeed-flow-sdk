@@ -394,7 +394,8 @@ export interface FlowDiagramCallbacks {
   /** Fires when selection is cleared */
   onNodeDeselect?: () => void;
   /** Fires on double-click of a node */
-  onNodeDoubleClick?: (nodeId: string, nodeData: any) => void;
+  /** Return true to handle the double click and skip the node form. */
+  onNodeDoubleClick?: (nodeId: string, nodeData: any) => boolean | void;
   onNodeViewModeChange?: (nodeId: string, mode: NodeViewMode) => void;
   onNodeViewToggle?: (nodeId: string) => void;
   onNodeTypeViewChange?: (
