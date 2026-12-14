@@ -782,13 +782,25 @@ export function RuntimeBindingEditor({
                     margin: 0,
                     padding: 0,
                     minWidth: 0,
-                    borderTop:
-                      index > 0
-                        ? "1px solid color-mix(in srgb, currentColor 12%, transparent)"
-                        : undefined,
                     paddingTop: index > 0 ? 12 : 0,
                   }}
                 >
+                  {index > 0 && (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        paddingBottom: 12,
+                        fontSize: 13,
+                        opacity: 0.6,
+                      }}
+                    >
+                      <span>{index + 1}</span>
+                      <span style={{ flex: 1, height: 1, background: "color-mix(in srgb, currentColor 12%, transparent)" }} />
+                    </div>
+                  )}
                   <Field>
                     <div
                       style={{

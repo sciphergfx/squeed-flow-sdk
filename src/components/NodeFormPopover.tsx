@@ -1,5 +1,12 @@
 import styled from "@emotion/styled";
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { resolveFormNode } from "../core/forms";
 import { FormDocumentContext, NodeForm } from "../nodes/NodeForm";
@@ -9,7 +16,11 @@ import { useCustomColors } from "../theme/useCustomColors";
 import { resolveStateForm } from "../utils/formState";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
 import { ToolbarCloseButton, ToolbarIconButton } from "./toolbarControls";
-import { PiArrowLeft } from "react-icons/pi";
+import {
+  PiArrowLeft,
+  PiArrowsInLineVertical,
+  PiArrowsOutLineVertical,
+} from "react-icons/pi";
 import { EditableLabel } from "../nodes/EditableLabel";
 
 const FormDialog = styled.dialog<{ $surface: string; $border: string }>`
@@ -112,9 +123,23 @@ export function NodeFormPopover({
   const { background, border, colorText } = useCustomColors();
   const { colorMode, config } = useFlowDiagramContext();
   const [editingLabel, setEditingLabel] = useState(false);
+  const sizeKey = `squeed:form-size:${nodeAddress}`;
+  const [expanded, setExpanded] = useState(() => {
+    try {
+      return localStorage.getItem(sizeKey) === "expanded";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(sizeKey, expanded ? "expanded" : "collapsed");
+    } catch {}
+  }, [sizeKey, expanded]);
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const { data, schema, bindings, structured } = useContext(FormDocumentContext);
+  const { data, schema, bindings, structured } =
+    useContext(FormDocumentContext);
   const available =
     children !== undefined ||
     !!(
@@ -165,11 +190,13 @@ export function NodeFormPopover({
               inset: "94px 20px auto auto",
               margin: 0,
               padding: 20,
-              width: width ?? "var(--top-toolbar-width, 360px)",
+              width: expanded
+                ? "min(560px, calc(100vw - 40px))"
+                : (width ?? "var(--top-toolbar-width, 360px)"),
               boxSizing: "border-box",
               maxWidth: "calc(100vw - 40px)",
               maxHeight: "calc(100dvh - 114px)",
-              height,
+              height: expanded ? "min(560px, calc(100dvh - 114px))" : height,
               overflow: "hidden",
               borderRadius: 30,
               background: surface,
@@ -240,6 +267,30 @@ export function NodeFormPopover({
                     />
                   )}
                 </FormContent>
+                <div
+                  style={{
+                    position: "absolute",
+                    right: 12,
+                    bottom: 12,
+                    zIndex: 2,
+                  }}
+                >
+                  <ToolbarIconButton
+                    aria-label={expanded ? "Collapse form" : "Expand form"}
+                    title={expanded ? "Collapse form" : "Expand form"}
+                    icon={
+                      expanded ? (
+                        <PiArrowsInLineVertical size={18} />
+                      ) : (
+                        <PiArrowsOutLineVertical size={18} />
+                      )
+                    }
+                    size="sm"
+                    variant="ghost"
+                    rememberAction={false}
+                    onClick={() => setExpanded((current) => !current)}
+                  />
+                </div>
               </>
             )}
           </FormDialog>,

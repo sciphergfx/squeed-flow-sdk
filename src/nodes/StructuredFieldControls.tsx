@@ -1,10 +1,11 @@
 import { startCase } from "lodash";
-import { useContext, useState } from "react";
+import { Fragment, useContext, useState } from "react";
 import {
   PiArrowDown,
   PiArrowUp,
   PiBracketsCurly,
   PiListNumbers,
+  PiLink,
   PiMagnifyingGlass,
   PiPlus,
   PiTrash,
@@ -22,6 +23,7 @@ import {
   valueType,
 } from "../utils/structuredForms";
 import { FormDocumentContext } from "./NodeForm";
+import { RuntimeBindingEditor } from "./RuntimeBindingEditor";
 
 /** Map entries rendered as inline name/value rows with an add button. */
 function KeyValueRows({
@@ -42,6 +44,8 @@ function KeyValueRows({
   const [key, setKey] = useState("");
   const [draft, setDraft] = useState("");
   const [adding, setAdding] = useState(false);
+  const [bindingEntry, setBindingEntry] = useState<string | null>(null);
+  const { references } = useContext(FormDocumentContext);
   const entries =
     value && typeof value === "object" && !Array.isArray(value)
       ? Object.entries(value as Record<string, unknown>)
@@ -49,16 +53,22 @@ function KeyValueRows({
   const add = () => {
     if (!key || key.includes(".") || entries.some(([entry]) => entry === key))
       return;
-    change(`${address}.${key}`, draft);
+    // Scalar/absent containers (e.g. `false`) must become an object first.
+    const isObject = value !== null && typeof value === "object" && !Array.isArray(value);
+    change(
+      isObject ? `${address}.${key}` : address,
+      isObject ? draft : { [key]: draft },
+    );
     setKey("");
     setDraft("");
     setAdding(false);
   };
   return (
     <div data-structured-slot={address} style={{ display: "grid", gap: 6, minWidth: 0 }}>
-      <span style={{ fontWeight: 500 }}>{startCase(label)}</span>
+      <span style={{ display: "block", marginTop: 8, marginBottom: 6, fontSize: 15, fontWeight: "normal" }}>{startCase(label)}</span>
       {entries.map(([entry, item]) => (
-        <div key={entry} style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
+        <Fragment key={entry}>
+        <div style={{ display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
           <span style={{ flex: "0 1 40%", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
             {entry}
           </span>
@@ -84,6 +94,18 @@ function KeyValueRows({
               onClick={() => open(`${address}.${entry}`)}
             />
           )}
+          {!!references?.length && (
+            <ToolbarIconButton
+              aria-label={`Bind ${startCase(label)} ${entry}`}
+              title={`Bind ${startCase(label)} ${entry}`}
+              icon={<PiLink size={18} />}
+              size="sm"
+              variant="ghost"
+              aria-pressed={bindingEntry === entry}
+              disabled={disabled}
+              onClick={() => setBindingEntry((current) => (current === entry ? null : entry))}
+            />
+          )}
           <ToolbarIconButton
             aria-label={`Remove ${startCase(label)} ${entry}`}
             icon={<PiTrash size={18} />}
@@ -93,6 +115,22 @@ function KeyValueRows({
             onClick={() => change(`${address}.${entry}`, undefined)}
           />
         </div>
+        {bindingEntry === entry && !!references?.length && (
+          <RuntimeBindingEditor
+            label={`${startCase(label)} ${entry}`}
+            value={typeof item === "string" ? item : ""}
+            references={references}
+            disabled={disabled}
+            open
+            onSubmit={(next) => {
+              change(`${address}.${entry}`, next);
+              setBindingEntry(null);
+            }}
+            onCancel={() => setBindingEntry(null)}
+            onPreview={() => {}}
+          />
+        )}
+        </Fragment>
       ))}
       {adding ? (
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -183,7 +221,12 @@ export function StructuredFieldControls({
       slot.owner === nodeAddress &&
       (field ? slot.field === field : !skip?.includes(slot.field)),
   );
-  if (!slots.length) return null;
+  // Dictionary add-row belongs to the container, never to a single field slot.
+  const dictionary =
+    !field &&
+    descriptor.type.kind === "object" &&
+    !!descriptor.type.additionalProperties;
+  if (!slots.length && !dictionary) return null;
   const change = (address: string, next: unknown) =>
     callbacks.onFormChange?.({
       data,
@@ -235,13 +278,19 @@ export function StructuredFieldControls({
           },
           { $control: "upload" },
         );
-      } else change(`${descriptor.address}.${key}`, emptyValue(type));
+      } else {
+        // Scalar/absent containers (e.g. `false`) must become an object first.
+        const isObject =
+          value !== null && typeof value === "object" && !Array.isArray(value);
+        change(
+          isObject ? `${descriptor.address}.${key}` : descriptor.address,
+          isObject ? emptyValue(type) : { [key]: emptyValue(type) },
+        );
+      }
       setKey("");
       setError("");
     }
   };
-  const dictionary =
-    descriptor.type.kind === "object" && !!descriptor.type.additionalProperties;
   const array = descriptor.type.kind === "array";
   return (
     <div
@@ -280,7 +329,9 @@ export function StructuredFieldControls({
       {slots.map((slot, index) => {
         const current = getNode(data, slot.address);
         const slotContainer = structured.containers.get(slot.nodeId);
-        if (slot.present && slotContainer?.type.kind === "object" && slotContainer.type.additionalProperties) {
+        const dictionarySlot =
+          slot.type.kind === "object" && !!slot.type.additionalProperties;
+        if (dictionarySlot || (slot.present && slotContainer?.type.kind === "object" && slotContainer.type.additionalProperties)) {
           return (
             <KeyValueRows
               key={slot.address}

@@ -1618,8 +1618,11 @@ function NodeFormFields({
     );
   const stateAddress = bound?.address ?? nodeAddress;
   const node = getNode(data, stateAddress);
+  const containerType = structured?.containers.get(nodeAddress)?.type;
   const scalar = structured?.containers.get(nodeAddress)?.scalar;
-  if (node === undefined || (typeof node !== "object" && !scalar))
+  const dictionary =
+    containerType?.kind === "object" && !!containerType.additionalProperties;
+  if (!dictionary && (node === undefined || (typeof node !== "object" && !scalar)))
     return (
       <Fields $colorMode={colorMode} role="alert">
         Bound form state is unavailable.
@@ -1662,18 +1665,15 @@ function NodeFormFields({
   const workflowStep = /^(WorkflowEditor|Step)/.test(
     String(structured?.sourceBindings[nodeAddress]?.type ?? ""),
   );
-  const inlineSlots = workflowStep
-    ? slots
-        .filter((slot) => {
-          const type = propertyTypes[slot.field]?.type;
-          return (
-            slot.present &&
-            !!type &&
-            (type.kind === "json" || !!type.additionalProperties)
-          );
-        })
-        .map((slot) => slot.field)
-    : [];
+  const inlineSlots = slots
+    .filter((slot) => {
+      const type = propertyTypes[slot.field]?.type;
+      if (!type) return false;
+      // Dictionary fields stay inline as key/value rows even when empty.
+      if (type.additionalProperties) return true;
+      return workflowStep && slot.present && type.kind === "json";
+    })
+    .map((slot) => slot.field);
   const ordered = [...new Set([...entries.map(([key]) => key), ...inlineSlots])]
     .map((key) => ({
       key,
