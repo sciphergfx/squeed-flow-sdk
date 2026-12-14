@@ -1,6 +1,6 @@
 import {
+  contentSeed,
   getNode,
-  JSX_CONTENT_SEED,
   setNodeProp,
   updateNode,
   type FlowDocument,
@@ -354,20 +354,17 @@ export function applyFormChange(
       throw new Error("Unsupported form edit.");
     next = applyEdit(next, edit);
   }
-  if (request.address.endsWith(".contentFormat") && request.value === "jsx") {
+  if (
+    request.address.endsWith(".contentFormat") &&
+    (request.value === "jsx" || request.value === "markdown" || request.value === "html")
+  ) {
     const contentAddress = `${request.address.slice(0, -".contentFormat".length)}.content`;
-    const content = getNode(next, contentAddress);
-    if (
-      content === undefined ||
-      content === null ||
-      (typeof content === "string"
-        ? !content.trim()
-        : Array.isArray(content) && !content.length)
-    )
+    const seed = contentSeed(request.value, getNode(next, contentAddress));
+    if (seed !== undefined)
       next = applyEdit(next, {
         op: "set",
         address: contentAddress,
-        value: JSX_CONTENT_SEED,
+        value: seed,
       });
   }
   return next;

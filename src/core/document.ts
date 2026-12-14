@@ -189,6 +189,45 @@ export const JSX_CONTENT_SEED = [
   },
 ];
 
+/** Seed body for a markdown view: an example text that references the node output. */
+export const MARKDOWN_CONTENT_SEED = `# Start Writing content
+
+Write Markdown content here with an assistant, or pull from a workflow's output.`;
+
+/** Seed body for an html view: an example text that references the node output. */
+export const HTML_CONTENT_SEED = `<div style="box-sizing: border-box; width: 100%; max-width: none; min-height: 350px; padding: 24px; background-color: #ffffff; color: #111113; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
+  <h1 style="font-size: 30px; font-weight: 600; margin: 0 0 8px;">Start Writing content</h1>
+  <p style="font-size: 20px; color: #52525b; margin: 0;">{{output || "Write HTML content here with an assistant, or pull from a workflow's output."}}</p>
+</div>`;
+
+/** Default body for a content format when switching from empty/default-seed content. */
+export function contentSeed(
+  format: string,
+  content: unknown,
+): unknown | undefined {
+  const empty =
+    content === undefined ||
+    content === null ||
+    (typeof content === "string"
+      ? !content.trim()
+      : Array.isArray(content) && !content.length);
+  if (format === "jsx")
+    return empty ||
+      content === MARKDOWN_CONTENT_SEED ||
+      content === HTML_CONTENT_SEED
+      ? JSX_CONTENT_SEED
+      : undefined;
+  if (format === "markdown")
+    return empty || Array.isArray(content) || content === HTML_CONTENT_SEED
+      ? MARKDOWN_CONTENT_SEED
+      : undefined;
+  if (format === "html")
+    return empty || Array.isArray(content) || content === MARKDOWN_CONTENT_SEED
+      ? HTML_CONTENT_SEED
+      : undefined;
+  return undefined;
+}
+
 export const setCollapsed = (
   json: FlowDocument,
   address: string,
@@ -644,12 +683,15 @@ export function compileSqueed(
         content:
           contentFormat === "jsx" && empty && !src.$media
             ? JSX_CONTENT_SEED
-            : src.$content,
+            : contentFormat === "markdown" && empty && !src.$media
+              ? MARKDOWN_CONTENT_SEED
+              : contentFormat === "html" && empty && !src.$media
+                ? HTML_CONTENT_SEED
+                : src.$content,
         contentFormat,
       };
       // Every content body opts into the reply prompt unless explicitly disabled.
-      if (src.$reply !== false)
-        data.config = { ...data.config, reply: true };
+      if (src.$reply !== false) data.config = { ...data.config, reply: true };
       // jsx and media bodies share the 30px surface radius.
       if (contentFormat === "jsx" && !src.$borderRadius)
         data.viewProps = { ...data.viewProps, borderRadius: 30 };
