@@ -599,6 +599,14 @@ export function NodeTools({
         ["icon-label", "parent", "media", "content"].includes(choice.value),
       )
     : typeViewChoices;
+  const workflowKind = workflowTypeChoices.find(
+    (choice) =>
+      choice.value === data?.config?.subtitle || choice.value === data?.type,
+  )?.value;
+  const workflowTypeValue =
+    !workflowKind || renderTypeChoices.some((choice) => choice.value === typeView)
+      ? undefined
+      : `workflow:${workflowKind}`;
   const customTypeView = ids.some((id) => {
     const node = nodeById.get(id)?.data;
     const customView = node ? config.customViews?.[node.type] : undefined;
@@ -720,7 +728,7 @@ export function NodeTools({
           }
           icon={<PiCards size={20} />}
           style={{ width: 36 }}
-          value={typeView}
+          value={workflowTypeValue ?? typeView}
           disabled={
             config.readOnly || config.editable === false || customTypeView
           }
