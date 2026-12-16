@@ -173,14 +173,14 @@ export const JSX_CONTENT_SEED = [
     children: [
       {
         type: "text",
-        text: "Start Building interfaces",
-        rawStyle: { fontSize: "30px", fontWeight: "600", marginBottom: "-2px" },
+        text: "Build interfaces",
+        rawStyle: { fontSize: "50px", fontWeight: "600", marginBottom: "-2px" },
       },
       {
         type: "text",
         text: '{{output || "Create an interface here with an assistant, pull from a workflow\'s output."}}',
         rawStyle: {
-          fontSize: "20px",
+          fontSize: "30px",
           color: "#52525b",
           whiteSpace: "pre-wrap",
         },
@@ -190,13 +190,11 @@ export const JSX_CONTENT_SEED = [
 ];
 
 /** Seed body for a markdown view: an example text that references the node output. */
-export const MARKDOWN_CONTENT_SEED = `## Start Writing content
-
+export const MARKDOWN_CONTENT_SEED = `
 Write Markdown content here with an assistant, or pull from a workflow's output.`;
 
 /** Seed body for an html view: an example text that references the node output. */
-export const HTML_CONTENT_SEED = `<div style="box-sizing: border-box; width: 100%; max-width: none; min-height: 350px; padding: 24px; background-color: #ffffff; color: #111113; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-  <h2 style="font-weight: 600; margin: 0 0 8px;">Start Writing content</h2>
+export const HTML_CONTENT_SEED = `<div style="box-sizing: border-box; width: 100%; max-width: none; min-height: 350px; padding: 24px; background-color: #ffffff; color: #111113; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;"> 
   <p style="font-size: 20px; color: #52525b; margin: 0;">{{output || "Write HTML content here with an assistant, or pull from a workflow's output."}}</p>
 </div>`;
 
@@ -518,6 +516,7 @@ export function compileSqueed(
   json: FlowDocument,
   opts: CompileOptions = {},
 ): { nodes: FlowDiagramNode[]; edges: FlowDiagramEdge[] } {
+  if (!json || typeof json !== "object") return { nodes: [], edges: [] };
   const prepared = prepareConnections(json);
   const { nodes, edges } = createFlowDiagram(
     prepared.json,

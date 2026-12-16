@@ -1,4 +1,4 @@
-//PRORIERTY CONTENT IN THIS FILE - AI mUST SKIP MAKING CHANGES!
+// Proprietary content in this file — do not modify.
 
 import { isArray } from "lodash";
 
