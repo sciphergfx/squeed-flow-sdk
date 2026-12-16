@@ -233,7 +233,7 @@ export function ToolbarSelect({
     const anchor = trigger.current?.getBoundingClientRect();
     const panel = menu.current;
     if (!anchor || !panel) return;
-    const cap = (height: number) => Math.max(60, Math.min(height, window.innerHeight / 2));
+    const cap = (height: number) => Math.max(60, height);
     // Native [popover] UA styles set inset: 0 and auto margins; clear the
     // right/bottom edges and fit the height to content so Safari retracts the
     // pane to its content instead of stretching to the viewport.
@@ -477,7 +477,13 @@ export function ToolbarSelect({
         {popupContent ?? (
           <>
             {searchable && (
-              <chakra.div position="sticky" top={0} zIndex={2} bg={background} mb={2}>
+              <chakra.div
+                position="sticky"
+                top={0}
+                zIndex={2}
+                bg={background}
+                mb={2}
+              >
                 <chakra.div
                   position="absolute"
                   left={3}
@@ -512,93 +518,121 @@ export function ToolbarSelect({
             )}
             {visible.length ? (
               visible.map((option, index) => (
-            <Fragment key={option.value}>
-              {option.group && option.group !== visible[index - 1]?.group && (
-                <chakra.div role="presentation" px={3} pt={index ? 3 : 0} pb={1} fontSize="11px" fontWeight={600} letterSpacing="0.08em" textTransform="uppercase" opacity={0.55}>
-                  {option.group}
-                </chakra.div>
-              )}
-            <chakra.button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              disabled={option.disabled}
-              tabIndex={-1}
-              display="flex"
-              alignItems="center"
-              gap={3}
-              px={3}
-              py={2}
-              w="100%"
-              fontSize="sm"
-              textAlign="left"
-              bg="transparent"
-              color={colorText}
-              _hover={{ bg: dark ? "whiteAlpha.100" : "blackAlpha.50" }}
-              _focusVisible={{ bg: dark ? "whiteAlpha.100" : "blackAlpha.50" }}
-              {...(divided && {
-                _notLast: {
-                  borderBottom: "1px solid",
-                  borderColor: dark ? "whiteAlpha.100" : "blackAlpha.100",
-                },
-              })}
-              onClick={() => {
-                if (!pinned) {
-                  close();
-                  trigger.current?.focus();
-                }
-                onValueChange(option.value);
-              }}
-            >
-              <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ flexShrink: 0 }}>{option.label}</span>
-                  {option.badge && (
-                    <span
-                      data-option-badge=""
-                      style={{
-                        flexShrink: 0,
-                        fontSize: 10,
-                        lineHeight: 1.4,
-                        padding: "1px 6px",
-                        borderRadius: 999,
-                        border: "1px solid currentColor",
-                        opacity: 0.8,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.04em",
-                      }}
-                    >
-                      {option.badge}
-                    </span>
-                  )}
-                </span>
-                {option.description && (
-                  <span
-                    style={{
-                      opacity: 0.55,
-                      fontFamily: "monospace",
-                      fontSize: 11,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
+                <Fragment key={option.value}>
+                  {option.group &&
+                    option.group !== visible[index - 1]?.group && (
+                      <chakra.div
+                        role="presentation"
+                        px={3}
+                        pt={index ? 3 : 0}
+                        pb={1}
+                        fontSize="11px"
+                        fontWeight={600}
+                        letterSpacing="0.08em"
+                        textTransform="uppercase"
+                        opacity={0.55}
+                      >
+                        {option.group}
+                      </chakra.div>
+                    )}
+                  <chakra.button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={option.value === value}
+                    disabled={option.disabled}
+                    tabIndex={-1}
+                    display="flex"
+                    alignItems="center"
+                    gap={3}
+                    px={3}
+                    py={2}
+                    w="100%"
+                    fontSize="sm"
+                    textAlign="left"
+                    bg="transparent"
+                    color={colorText}
+                    _hover={{ bg: dark ? "whiteAlpha.100" : "blackAlpha.50" }}
+                    _focusVisible={{
+                      bg: dark ? "whiteAlpha.100" : "blackAlpha.50",
+                    }}
+                    {...(divided && {
+                      _notLast: {
+                        borderBottom: "1px solid",
+                        borderColor: dark ? "whiteAlpha.100" : "blackAlpha.100",
+                      },
+                    })}
+                    onClick={() => {
+                      if (!pinned) {
+                        close();
+                        trigger.current?.focus();
+                      }
+                      onValueChange(option.value);
                     }}
                   >
-                    {option.description}
-                  </span>
-                )}
-              </span>
-              <PiCheck
-                size={16}
-                color={`var(--chakra-colors-${colorText.replace(".", "-")})`}
-                aria-hidden="true"
-                style={{
-                  flexShrink: 0,
-                  visibility: option.value === value ? "visible" : "hidden",
-                }}
-              />
-            </chakra.button>
-            </Fragment>
+                    <span
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 1,
+                        minWidth: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <span style={{ flexShrink: 0 }}>{option.label}</span>
+                        {option.badge && (
+                          <span
+                            data-option-badge=""
+                            style={{
+                              flexShrink: 0,
+                              fontSize: 10,
+                              lineHeight: 1.4,
+                              padding: "1px 6px",
+                              borderRadius: 999,
+                              border: "1px solid currentColor",
+                              opacity: 0.8,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                            }}
+                          >
+                            {option.badge}
+                          </span>
+                        )}
+                      </span>
+                      {option.description && (
+                        <span
+                          style={{
+                            opacity: 0.55,
+                            fontFamily: "monospace",
+                            fontSize: 11,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {option.description}
+                        </span>
+                      )}
+                    </span>
+                    <PiCheck
+                      size={16}
+                      color={`var(--chakra-colors-${colorText.replace(".", "-")})`}
+                      aria-hidden="true"
+                      style={{
+                        flexShrink: 0,
+                        visibility:
+                          option.value === value ? "visible" : "hidden",
+                      }}
+                    />
+                  </chakra.button>
+                </Fragment>
               ))
             ) : (
               <chakra.div px={3} py={2} fontSize="sm" opacity={0.55}>
