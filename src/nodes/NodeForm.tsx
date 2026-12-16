@@ -18,6 +18,7 @@ import {
   PiCheck,
   PiFile,
   PiLink,
+  PiPaperclip,
   PiPlus,
   PiTrash,
   PiUploadSimple,
@@ -798,6 +799,8 @@ function Field({
   // resolver configured) the group would render empty, so fall back to a
   // manual composer for string arrays and to JSON for anything else.
   const pillsEmpty = (options?.length ?? 0) === 0 && !loading;
+  const contentUpload =
+    address.split(".").pop() === "content" && !config.$options;
   const control =
     (config.$control === "upload"
       ? "upload"
@@ -919,8 +922,6 @@ function Field({
         throw new Error("Uploads require a string or string-array field.");
       if (!multiple && files.length !== 1)
         throw new Error("Choose one file for this field.");
-      if (!callbacks.uploadFormFile)
-        throw new Error("No file upload handler configured.");
       const accept = config.$upload?.accept
         ?.split(",")
         .map((entry) => entry.trim().toLowerCase())
@@ -943,6 +944,33 @@ function Field({
         )
           throw new Error(`${file.name} is not an accepted file type.`);
       }
+      if (
+        accept
+          ? accept.every((entry) => entry === ".json")
+          : address.split(".").pop() === "content"
+      ) {
+        const parsed = JSON.parse(await files[0].text());
+        if (
+          !Array.isArray(parsed) ||
+          parsed.some(
+            (item) =>
+              !item ||
+              typeof item !== "object" ||
+              Array.isArray(item) ||
+              typeof item.type !== "string",
+          )
+        )
+          throw new Error("Upload a JSON array of components with a type.");
+        if (
+          controller.signal.aborted ||
+          uploadController.current !== controller
+        )
+          return;
+        latestCommit.current(parsed);
+        return;
+      }
+      if (!callbacks.uploadFormFile)
+        throw new Error("No file upload handler configured.");
       const urls = await Promise.all(
         files.map(async (file) => {
           const result = await callbacks.uploadFormFile!({
@@ -1015,6 +1043,17 @@ function Field({
           {required ? " *" : ""}
         </label>
         <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+          {contentUpload && control !== "upload" && (
+            <ToolbarIconButton
+              aria-label={`Upload ${label}`}
+              title={`Upload ${label}`}
+              icon={<PiPaperclip size={14} />}
+              size="xs"
+              variant="ghost"
+              disabled={disabled || uploading}
+              onClick={() => uploadInput.current?.click()}
+            />
+          )}
           {!!references?.length && control !== "upload" && (
             <ToolbarIconButton
               aria-label={`Bind ${label}`}
@@ -1052,6 +1091,22 @@ function Field({
           )}
         </div>
       </div>
+      {contentUpload && control !== "upload" && (
+        <input
+          ref={uploadInput}
+          type="file"
+          hidden
+          aria-label={`Upload ${label}`}
+          accept={config.$upload?.accept ?? ".json"}
+          multiple={multiple}
+          disabled={disabled || uploading}
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            void uploadFiles(files);
+          }}
+        />
+      )}
       {!!references?.length && control !== "upload" && (
         <RuntimeBindingEditor
           label={label}

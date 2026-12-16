@@ -594,11 +594,7 @@ export function NodeTools({
     ] as const
   ).filter((choice) => choice.view !== "prompt" || !!callbacks.onPromptSubmit);
   const workflowTypeChoices = config.workflowTypes ?? [];
-  const renderTypeChoices = workflowTypeChoices.length
-    ? typeViewChoices.filter((choice) =>
-        ["icon-label", "parent", "media", "content"].includes(choice.value),
-      )
-    : typeViewChoices;
+  const renderTypeChoices = workflowTypeChoices.length ? [] : typeViewChoices;
   const workflowKind = workflowTypeChoices.find(
     (choice) =>
       choice.value === data?.config?.subtitle || choice.value === data?.type,
