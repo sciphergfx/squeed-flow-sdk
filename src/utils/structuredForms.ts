@@ -202,6 +202,9 @@ export function projectStructuredForms(
     depth: number,
     generated = false,
   ) => {
+    const workflowStepOwner = /^(WorkflowEditor|Step)/.test(
+      String(baseBindings[owner]?.type ?? ""),
+    );
     if (depth > 24 || result.containers.size > 512)
       throw new Error("Structured form exceeds the flow node limit.");
     const value = getNode(state, address);
@@ -274,15 +277,25 @@ export function projectStructuredForms(
       const childAddress = scalar ? address : `${address}.${key}`;
       const childValue = getNode(state, childAddress);
       const childType = valueType(property.type, childValue);
+
+      const dictionary =
+        childType.kind === "object" &&
+        !!childType.additionalProperties &&
+        !Object.keys(childType.properties ?? {}).length;
       const composite =
-        childType.kind === "object" || childType.kind === "array";
+        (childType.kind === "object" && !dictionary) ||
+        childType.kind === "array";
+
+      const inlineJson = workflowStepOwner && property.type.kind === "json";
       const existingPort = projected.ports?.[key];
       const selectablePort =
         existingPort?.kind === "config" &&
         (fields[key]?.$options || formOptions(property.type));
+
       const dynamic =
         property.type.kind === "json" ||
         (property.type.kind === "union" && !formOptions(property.type));
+
       if (hideValues && !composite) {
         projected.properties[key] = {
           ...property,
@@ -290,9 +303,12 @@ export function projectStructuredForms(
         };
         continue;
       }
+
       if (
         fields[key]?.$control === "upload" ||
-        (!composite && type.kind !== "array" && (!dynamic || scalar)) ||
+        ((!composite || inlineJson) &&
+          type.kind !== "array" &&
+          (!dynamic || scalar || inlineJson)) ||
         selectablePort
       ) {
         projected.properties[key] = {

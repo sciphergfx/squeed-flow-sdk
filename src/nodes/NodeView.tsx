@@ -224,7 +224,9 @@ const NodeView = ({
     config.nodeOverlayActions,
   ]);
   const overlayActions = config.nodeOverlayActions?.filter(
-    (action) => !action.nodeTypes || action.nodeTypes.includes(nodeData?.type),
+    (action) =>
+      (!action.nodeTypes || action.nodeTypes.includes(nodeData?.type)) &&
+      !(action.id === "edit-element" && (nodeData?.config?.typeView === "media" || nodeData?.config?.media)),
   );
   const renderNodeOverlay = config.renderNodeOverlay;
   const HoverControls =
