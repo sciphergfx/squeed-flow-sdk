@@ -165,7 +165,28 @@ export function bindDocumentCallbacks(
     onNodeTypeViewChange: (id, view) => {
       if (view !== undefined && !NODE_TYPE_VIEWS.includes(view)) return;
       callbacks.onNodeTypeViewChange?.(id, view);
-      emit(setNodeProp(json, id, "$view", view), {
+      // Mirror the graph path: leaving a view drops the body, reply flag and
+      // media settings that belonged to it instead of carrying them over.
+      const keepsContent =
+        view === "content" || view === "prompt" || view === "media";
+      const keepsReply = view === "content" || view === "media";
+      const drop = [
+        ...(keepsContent ? [] : ["$content", "$contentFormat"]),
+        ...(keepsReply ? [] : ["$reply"]),
+        ...(view === "media"
+          ? []
+          : ["$media", "$mediaUrl", "$provider", "$resolution", "$aspectRatio", "$format", "$prompt"]),
+      ];
+      let next = setNodeProp(json, id, "$view", view);
+      if (drop.length)
+        next = updateNode(next, id, (node) => {
+          if (!node || typeof node !== "object" || Array.isArray(node))
+            return node;
+          const patched = { ...node };
+          for (const key of drop) delete patched[key];
+          return patched;
+        });
+      emit(next, {
         type: "nodeStyle",
         address: id,
         key: "$view",

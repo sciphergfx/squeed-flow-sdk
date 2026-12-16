@@ -115,6 +115,7 @@ export {
   HTML_CONTENT_SEED,
   JSX_CONTENT_SEED,
   MARKDOWN_CONTENT_SEED,
+  MEDIA_CONTENT_SEED,
   getNode,
   removeEdge,
   removeNode,

@@ -200,10 +200,46 @@ export const HTML_CONTENT_SEED = `<div style="box-sizing: border-box; width: 100
   <p style="font-size: 20px; color: #52525b; margin: 0;">{{output || "Write HTML content here with an assistant, or pull from a workflow's output."}}</p>
 </div>`;
 
+/** Seed body for a media view: the media logo placeholder (same box as content seeds). */
+export const MEDIA_CONTENT_SEED = [
+  {
+    type: "container",
+    rawStyle: {
+      boxSizing: "border-box",
+      width: "100%",
+      minHeight: "350px",
+      padding: "24px",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "12px",
+      textAlign: "center",
+      backgroundColor: "#ffffff",
+      color: "#111113",
+      fontFamily:
+        "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    },
+    children: [
+      { type: "icon", icon: "image", size: 200 },
+      {
+        type: "text",
+        text: '{{output || "Describe the media or Generate it from a prompt."}}',
+        rawStyle: {
+          fontSize: "20px",
+          color: "#52525b",
+          whiteSpace: "wrap",
+        },
+      },
+    ],
+  },
+];
+
 /** Default body for a content format when switching from empty/default-seed content. */
 export function contentSeed(
   format: string,
   content: unknown,
+  media?: string,
 ): unknown | undefined {
   const empty =
     content === undefined ||
@@ -215,7 +251,9 @@ export function contentSeed(
     return empty ||
       content === MARKDOWN_CONTENT_SEED ||
       content === HTML_CONTENT_SEED
-      ? JSX_CONTENT_SEED
+      ? media
+        ? MEDIA_CONTENT_SEED
+        : JSX_CONTENT_SEED
       : undefined;
   if (format === "markdown")
     return empty || Array.isArray(content) || content === HTML_CONTENT_SEED
@@ -673,16 +711,25 @@ export function compileSqueed(
         throw new Error(
           "Invalid content format: expected markdown, html, or jsx.",
         );
-      // An empty jsx body renders the seeded reference example instead of a blank node.
+      // An empty jsx body renders the seeded example instead of a blank node;
+      // media nodes seed their kind's logo rather than the generic skeleton.
       const empty =
         typeof src.$content === "string"
           ? !src.$content.trim()
           : !src.$content.length;
+      const mediaKind =
+        typeof src.$media === "string" && src.$media
+          ? src.$media
+          : src.$view === "media"
+            ? "image"
+            : "";
       data.config = {
         ...data.config,
         content:
-          contentFormat === "jsx" && empty && !src.$media
-            ? JSX_CONTENT_SEED
+          contentFormat === "jsx" && empty
+            ? mediaKind
+              ? MEDIA_CONTENT_SEED
+              : JSX_CONTENT_SEED
             : contentFormat === "markdown" && empty && !src.$media
               ? MARKDOWN_CONTENT_SEED
               : contentFormat === "html" && empty && !src.$media
@@ -696,6 +743,23 @@ export function compileSqueed(
       if (contentFormat === "jsx" && !src.$borderRadius)
         data.viewProps = { ...data.viewProps, borderRadius: 30 };
       if (!src.$view) data.type = "objectView";
+    }
+    // Media settings ride on the compiled node so views (reply, form) can use them.
+    if (src.$view === "media") {
+      const settings = Object.fromEntries(
+        [
+          "media",
+          "mediaUrl",
+          "provider",
+          "resolution",
+          "aspectRatio",
+          "format",
+          "prompt",
+        ]
+          .filter((key) => typeof src[`$${key}`] === "string")
+          .map((key) => [key, src[`$${key}`]]),
+      );
+      data.config = { ...data.config, ...settings };
     }
     if (
       data.config?.collapsed !== undefined ||

@@ -230,6 +230,12 @@ export function ToolbarSelect({
     const anchor = trigger.current?.getBoundingClientRect();
     const panel = menu.current;
     if (!anchor || !panel) return;
+    // Native [popover] UA styles set inset: 0 and auto margins; clear the
+    // right/bottom edges and fit the height to content so Safari retracts the
+    // pane to its content instead of stretching to the viewport.
+    panel.style.right = "auto";
+    panel.style.bottom = "auto";
+    panel.style.height = "fit-content";
     if (pinned && panel.dataset.flowPanelMoved) return;
     if (pinned) {
       // Pinned panels dock top-left under the toolbar (next to the logo) until
