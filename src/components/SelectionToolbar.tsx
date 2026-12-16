@@ -784,6 +784,7 @@ export function NodeTools({
             <option
               key={`workflow:${choice.value}`}
               value={`workflow:${choice.value}`}
+              {...({ group: choice.group } as object)}
             >
               <HStack gap="12px">
                 {choice.icon ? (

@@ -2,6 +2,7 @@ import { IconButton, Portal, Tooltip, chakra } from "@chakra-ui/react";
 import { startCase } from "lodash";
 import {
   Children,
+  Fragment,
   cloneElement,
   forwardRef,
   isValidElement,
@@ -196,6 +197,7 @@ export function ToolbarSelect({
         disabled?: boolean;
         description?: string;
         badge?: string;
+        group?: string;
       };
       return {
         value: String(props.value),
@@ -206,6 +208,7 @@ export function ToolbarSelect({
         description: props.description,
         badge: props.badge,
         disabled: props.disabled,
+        group: props.group,
       };
     });
   // Dividers only make sense for rich (title + subtitle) lists such as
@@ -230,6 +233,7 @@ export function ToolbarSelect({
     const anchor = trigger.current?.getBoundingClientRect();
     const panel = menu.current;
     if (!anchor || !panel) return;
+    const cap = (height: number) => Math.max(60, Math.min(height, window.innerHeight / 2));
     // Native [popover] UA styles set inset: 0 and auto margins; clear the
     // right/bottom edges and fit the height to content so Safari retracts the
     // pane to its content instead of stretching to the viewport.
@@ -240,7 +244,7 @@ export function ToolbarSelect({
     if (pinned) {
       // Pinned panels dock top-left under the toolbar (next to the logo) until
       // the user drags them; the drag position is then restored on next open.
-      panel.style.maxHeight = `${Math.max(60, window.innerHeight - 108)}px`;
+      panel.style.maxHeight = `${cap(window.innerHeight - 108)}px`;
       panel.style.left = "20px";
       panel.style.top = "84px";
       return;
@@ -248,7 +252,7 @@ export function ToolbarSelect({
     if (trigger.current?.closest("[popover]")) {
       const below = window.innerHeight - anchor.bottom - 16;
       const above = anchor.top - 16;
-      panel.style.maxHeight = `${Math.max(60, below, above)}px`;
+      panel.style.maxHeight = `${cap(Math.max(below, above))}px`;
       const bounds = panel.getBoundingClientRect();
       panel.style.left = `${Math.max(12, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 12))}px`;
       panel.style.top = `${Math.max(12, bounds.height <= below ? anchor.bottom + 4 : anchor.top - bounds.height - 4)}px`;
@@ -257,7 +261,7 @@ export function ToolbarSelect({
     if (trigger.current?.closest("dialog")) {
       const below = window.innerHeight - anchor.bottom - 16;
       const above = anchor.top - 16;
-      panel.style.maxHeight = `${Math.max(60, below, above)}px`;
+      panel.style.maxHeight = `${cap(Math.max(below, above))}px`;
       const bounds = panel.getBoundingClientRect();
       panel.style.left = `${Math.max(12, Math.min(anchor.left, window.innerWidth - bounds.width - 12))}px`;
       panel.style.top = `${Math.max(12, bounds.height <= below ? anchor.bottom + 4 : anchor.top - bounds.height - 4)}px`;
@@ -267,7 +271,7 @@ export function ToolbarSelect({
       ?.closest("[data-flow-toolbar-scroll]")
       ?.parentElement?.getBoundingClientRect();
     const verticalAnchor = toolbar ?? anchor;
-    panel.style.maxHeight = `${Math.max(60, Math.max(verticalAnchor.top - 40, window.innerHeight - verticalAnchor.bottom - 40))}px`;
+    panel.style.maxHeight = `${cap(Math.max(verticalAnchor.top - 40, window.innerHeight - verticalAnchor.bottom - 40))}px`;
     const bounds = panel.getBoundingClientRect();
     panel.style.left = `${Math.max(12, Math.min(Math.max(toolbar?.left ?? 12, anchor.right - bounds.width), (toolbar?.right ?? window.innerWidth - 12) - bounds.width, window.innerWidth - bounds.width - 12))}px`;
     panel.style.top = `${Math.max(12, verticalAnchor.top >= bounds.height + 36 ? verticalAnchor.top - bounds.height - 24 : Math.min(verticalAnchor.bottom + 24, window.innerHeight - bounds.height - 12))}px`;
@@ -507,7 +511,13 @@ export function ToolbarSelect({
               </chakra.div>
             )}
             {visible.length ? (
-              visible.map((option) => (
+              visible.map((option, index) => (
+            <Fragment key={option.value}>
+              {option.group && option.group !== visible[index - 1]?.group && (
+                <chakra.div role="presentation" px={3} pt={index ? 3 : 0} pb={1} fontSize="11px" fontWeight={600} letterSpacing="0.08em" textTransform="uppercase" opacity={0.55}>
+                  {option.group}
+                </chakra.div>
+              )}
             <chakra.button
               key={option.value}
               type="button"
@@ -588,6 +598,7 @@ export function ToolbarSelect({
                 }}
               />
             </chakra.button>
+            </Fragment>
               ))
             ) : (
               <chakra.div px={3} py={2} fontSize="sm" opacity={0.55}>

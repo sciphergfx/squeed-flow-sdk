@@ -244,7 +244,7 @@ export interface FlowDiagramConfig {
   edgeReveal?: { durationMs?: number; paused?: boolean; revealNodes?: boolean };
   formSchema?: import("../core/forms").FormSchema;
   /** Workflow step kinds offered by the Type view selector. */
-  workflowTypes?: { value: string; label: string; icon?: string }[];
+  workflowTypes?: { value: string; label: string; icon?: string; group?: string }[];
   /** Open a nested form value (search icon) inside the same popover with Back, instead of closing and focusing the node. */
   formDrillDown?: boolean;
   spacing?: NodeSpacing;
