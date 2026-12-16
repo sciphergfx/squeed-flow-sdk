@@ -22,9 +22,10 @@ export function ObjectPropertyTable({
     if (edge.target === data.id && edge.targetProperty !== undefined)
       connectedPorts.add(`target:${edge.targetProperty}`);
   }
+  const entries = Object.entries(data.description || {}).filter(([, value]) => value !== undefined);
   return (
     <Box>
-      {Object.entries(data.description || {}).map(([key, value], index) => {
+      {entries.map(([key, value], index) => {
         const resourcePort =
           resourcePorts &&
           Object.keys(resourcePorts).find(
@@ -136,7 +137,7 @@ export function ObjectPropertyTable({
                 </Flex>
               )}
             </Flex>
-            {index !== Object.entries(data.description || {}).length - 1 && (
+            {index !== entries.length - 1 && (
               <Box
                 borderTopWidth={1}
                 my={0}

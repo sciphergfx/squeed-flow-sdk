@@ -22,6 +22,7 @@ export function useObjectInspection(props) {
       ));
   const { bindings, data: formState, schema } = useContext(FormDocumentContext);
   const resourcePorts = bindings?.[props.data.id]?.portResources;
+  const labelField = (bindings?.[props.data.id] as { label?: unknown } | undefined)?.label;
   const form = bindings
     ? resolveStateForm(bindings, props.data.id, schema)
     : formState && schema
@@ -37,6 +38,8 @@ export function useObjectInspection(props) {
             .filter(
               (key) =>
                 Object.prototype.hasOwnProperty.call(config, key) &&
+                config[key] !== undefined &&
+                key !== labelField &&
                 conditionMatches(form.fields[key]?.$visibleWhen, formState),
             )
             .map((key) => [
@@ -57,7 +60,7 @@ export function useObjectInspection(props) {
         ]),
       )
     : Object.keys(props.data.description ?? {}).length
-      ? props.data.description
+      ? Object.fromEntries(Object.entries(props.data.description).filter(([, value]) => value !== undefined))
       : configRows;
   const inspectionPorts =
     inspecting && !resourcePorts ? (props.data.config?.ports ?? []) : [];
