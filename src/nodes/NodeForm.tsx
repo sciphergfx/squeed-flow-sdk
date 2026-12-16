@@ -16,6 +16,7 @@ import {
   PiArrowLeft,
   PiCaretDown,
   PiCheck,
+  PiCopy,
   PiFile,
   PiLink,
   PiPaperclip,
@@ -75,6 +76,22 @@ const FIELD_LABELS: Record<string, string> = {
   fallback: "Default",
   contentFormat: "Format",
 };
+
+async function copyText(value: string) {
+  try {
+    await navigator.clipboard.writeText(value);
+    return;
+  } catch {}
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand("copy");
+  area.remove();
+}
 
 const Fields = styled.div<{ $colorMode: "light" | "dark" }>`
   --flow-form-input-radius: 16px;
@@ -662,6 +679,7 @@ function Field({
   const [dragging, setDragging] = useState(false);
   const [newItem, setNewItem] = useState("");
   const [customItem, setCustomItem] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [remote, setRemote] = useState<{
     key: string;
     options: FormOption[];
@@ -1525,33 +1543,52 @@ function Field({
           onBlur={commitDraft}
         />
       ) : (
-        <input
-          {...props}
-          placeholder={placeholder}
-          readOnly={!!bindingPreview}
-          type={
-            !bindingPreview &&
-            (property.type.kind === "number" ||
-              property.type.kind === "integer")
-              ? "number"
-              : "text"
-          }
-          step={
-            bindingPreview
-              ? undefined
-              : property.type.kind === "integer"
-                ? 1
-                : "any"
-          }
-          value={bindingPreview || draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={bindingPreview ? undefined : commitDraft}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") commitDraft();
-            if (event.key === "Escape")
-              setDraft(value === undefined ? "" : String(value));
-          }}
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <input
+            {...props}
+            style={urlField ? { flex: 1, width: "auto" } : undefined}
+            placeholder={placeholder}
+            readOnly={!!bindingPreview}
+            type={
+              !bindingPreview &&
+              (property.type.kind === "number" ||
+                property.type.kind === "integer")
+                ? "number"
+                : "text"
+            }
+            step={
+              bindingPreview
+                ? undefined
+                : property.type.kind === "integer"
+                  ? 1
+                  : "any"
+            }
+            value={bindingPreview || draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={bindingPreview ? undefined : commitDraft}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") commitDraft();
+              if (event.key === "Escape")
+                setDraft(value === undefined ? "" : String(value));
+            }}
+          />
+          {urlField && typeof value === "string" && value && (
+            <ToolbarIconButton
+              aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
+              title={copied ? "Copied" : `Copy ${label}`}
+              icon={copied ? <PiCheck size={16} /> : <PiCopy size={16} />}
+              size="xs"
+              variant="ghost"
+              rememberAction={false}
+              onClick={() => {
+                void copyText(value).then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1500);
+                });
+              }}
+            />
+          )}
+        </div>
       )}
       {issue && (
         <div role="alert" id={`${id}-error`}>
