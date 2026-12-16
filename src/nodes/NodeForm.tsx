@@ -1477,6 +1477,9 @@ function Field({
                     disabled={disabled || loading}
                     aria-pressed={selected}
                     style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
                       padding: "8px 16px",
                       borderRadius: 24,
                       border: 0,
@@ -1500,7 +1503,12 @@ function Field({
                       )
                     }
                   >
-                    {startCase(option.label) || option.label}
+                    {option.icon && (
+                      <span aria-hidden="true" style={{ display: "flex", flexShrink: 0 }}>
+                        <DynamicIcon name={option.icon} size={16} />
+                      </span>
+                    )}
+                    {/^[a-z][a-z ]*$/.test(option.label) ? startCase(option.label) : option.label}
                   </button>
                 );
               })}

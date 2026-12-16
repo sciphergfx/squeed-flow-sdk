@@ -21,6 +21,8 @@ export interface FormOption {
   value: FormValue;
   /** Optional secondary line shown beside the label (e.g. method + path). */
   description?: string;
+  /** Optional icon name shown inside a pill option. */
+  icon?: string;
 }
 export type FormCondition = { $address: string } & (
   | { $equals: FormValue }

@@ -11,7 +11,7 @@ export const generationInputSchema = {
   },
 };
 export const generationDescription =
-  "Generate a Squeed diagram with the tenant's Backflow model. Uses model credits, separate from bridge pricing. First select AI Diagram in SDK Test and subscribe to a fresh dedicated executionId. One generation per executionId; never run concurrently. Streams repaired previews to that viewer; completion commits strictly valid JSON. Returns backend completion, not browser acknowledgement.";
+  "Generate a Squeed diagram and save it as a private cloud document. Caller supplies executionId and requestId (any two fresh unique ids, e.g. UUIDs) — no prior session or SDK Test subscription is required; this route creates its own execution context. Uses model tokens, separate from bridge pricing. Use a fresh executionId per generation; never run two concurrently. Streams repaired previews and commits strictly valid JSON. Returns {documentId,title} for the saved diagram.";
 export const generationWorkflow = {
   id: GENERATION_WORKFLOW_ID,
   name: "Squeed Generate Diagram",
