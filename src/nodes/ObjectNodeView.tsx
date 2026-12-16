@@ -120,7 +120,9 @@ export const ObjectNodeView = (props) => {
           !objVisible &&
           data.label === "" &&
           (data.config?.contentFormat === "html" ||
-            data.config?.contentFormat === "jsx");
+            data.config?.contentFormat === "jsx") &&
+          data.config?.typeView !== "media" &&
+          data.config?.typeView !== "content";
         const sizedContent =
           hasContent &&
           !objVisible &&
@@ -166,11 +168,13 @@ export const ObjectNodeView = (props) => {
                 props.contentMinWidth ??
                 (props.contentWidth || responsiveContent || sizedContent
                   ? 0
-                  : hasContent || props.onShowIcon
-                    ? uniformKeyWidth +
-                      OBJECT_VALUE_WIDTH +
-                      borderProps.borderWidth * 2
-                    : undefined)
+                  : hasContent
+                    ? 200 + OBJECT_VALUE_WIDTH + borderProps.borderWidth * 2
+                    : props.onShowIcon
+                      ? uniformKeyWidth +
+                        OBJECT_VALUE_WIDTH +
+                        borderProps.borderWidth * 2
+                      : undefined)
               }
               {...borderProps}
             >

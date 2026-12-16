@@ -823,17 +823,27 @@ function Field({
     !!references?.length &&
     typeof value === "string" &&
     value.includes("{{");
+  const fieldKey = address.split(".").pop()!;
+  const label = startCase(config.$label ?? FIELD_LABELS[fieldKey] ?? fieldKey);
+  const urlField = /url$/i.test(fieldKey);
+  const urlInvalid =
+    urlField &&
+    typeof value === "string" &&
+    value !== "" &&
+    !runtimeBound &&
+    !/^https:\/\//i.test(value);
   const issue =
     failure ||
     (dynamic && remote?.key === optionKey && remote.error) ||
+    (urlInvalid ? "URL must start with https://" : undefined) ||
     (!runtimeBound && formValueError(property.type, value, required));
-  const fieldKey = address.split(".").pop()!;
-  const label = startCase(config.$label ?? FIELD_LABELS[fieldKey] ?? fieldKey);
   // Actionable placeholders: what to pick or type beats a bare "Optional".
   const placeholder =
     control === "select"
       ? `Select ${label.toLowerCase()}`
-      : `Enter ${label.toLowerCase()}`;
+      : urlField
+        ? "https://..."
+        : `Enter ${label.toLowerCase()}`;
   const commit = (next: unknown) => {
     if (disabled || Object.is(next, value)) return;
     try {
@@ -880,6 +890,14 @@ function Field({
     const error = formValueError(property.type, next, required);
     if (numeric && error && draft !== "") {
       setFailure(error);
+      return;
+    }
+    const urlError =
+      urlField && typeof next === "string" && next !== "" && !next.includes("{{") && !/^https:\/\//i.test(next)
+        ? "URL must start with https://"
+        : "";
+    if (urlError) {
+      setFailure(urlError);
       return;
     }
     commit(next);

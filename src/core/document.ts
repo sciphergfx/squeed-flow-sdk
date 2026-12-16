@@ -190,13 +190,13 @@ export const JSX_CONTENT_SEED = [
 ];
 
 /** Seed body for a markdown view: an example text that references the node output. */
-export const MARKDOWN_CONTENT_SEED = `# Start Writing content
+export const MARKDOWN_CONTENT_SEED = `## Start Writing content
 
 Write Markdown content here with an assistant, or pull from a workflow's output.`;
 
 /** Seed body for an html view: an example text that references the node output. */
 export const HTML_CONTENT_SEED = `<div style="box-sizing: border-box; width: 100%; max-width: none; min-height: 350px; padding: 24px; background-color: #ffffff; color: #111113; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;">
-  <h1 style="font-size: 30px; font-weight: 600; margin: 0 0 8px;">Start Writing content</h1>
+  <h2 style="font-weight: 600; margin: 0 0 8px;">Start Writing content</h2>
   <p style="font-size: 20px; color: #52525b; margin: 0;">{{output || "Write HTML content here with an assistant, or pull from a workflow's output."}}</p>
 </div>`;
 
@@ -723,16 +723,21 @@ export function compileSqueed(
           : src.$view === "media"
             ? "image"
             : "";
+      // Only content/media views own a content body; other views never seed one.
+      const seedable =
+        src.$view === undefined ||
+        src.$view === "content" ||
+        src.$view === "media";
       data.config = {
         ...data.config,
         content:
-          contentFormat === "jsx" && empty
+          contentFormat === "jsx" && empty && seedable
             ? mediaKind
               ? MEDIA_CONTENT_SEED
               : JSX_CONTENT_SEED
-            : contentFormat === "markdown" && empty && !src.$media
+            : contentFormat === "markdown" && empty && !src.$media && seedable
               ? MARKDOWN_CONTENT_SEED
-              : contentFormat === "html" && empty && !src.$media
+              : contentFormat === "html" && empty && !src.$media && seedable
                 ? HTML_CONTENT_SEED
                 : src.$content,
         contentFormat,

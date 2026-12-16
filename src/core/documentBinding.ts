@@ -167,8 +167,7 @@ export function bindDocumentCallbacks(
       callbacks.onNodeTypeViewChange?.(id, view);
       // Mirror the graph path: leaving a view drops the body, reply flag and
       // media settings that belonged to it instead of carrying them over.
-      const keepsContent =
-        view === "content" || view === "prompt" || view === "media";
+      const keepsContent = view === "content" || view === "media";
       const keepsReply = view === "content" || view === "media";
       const drop = [
         ...(keepsContent ? [] : ["$content", "$contentFormat"]),

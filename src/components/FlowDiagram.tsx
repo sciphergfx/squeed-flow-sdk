@@ -313,7 +313,8 @@ function FlowDiagramContent({
                 : {}),
               config: {
                 ...node.data.config,
-                ...(node.data.config?.contentFormat === "jsx" &&
+                ...((typeView === undefined || typeView === "content" || typeView === "media") &&
+                node.data.config?.contentFormat === "jsx" &&
                 (node.data.config?.content === undefined ||
                   node.data.config?.content === null ||
                   (typeof node.data.config.content === "string"
@@ -323,13 +324,15 @@ function FlowDiagramContent({
                   ? {
                       content: typeView === "media" ? MEDIA_CONTENT_SEED : JSX_CONTENT_SEED,
                     }
-                  : node.data.config?.contentFormat === "markdown" &&
+                  : (typeView === undefined || typeView === "content" || typeView === "media") &&
+                      node.data.config?.contentFormat === "markdown" &&
                       (node.data.config?.content === undefined ||
                         node.data.config?.content === null ||
                         (typeof node.data.config.content === "string" &&
                           !node.data.config.content.trim()))
                     ? { content: MARKDOWN_CONTENT_SEED }
-                    : node.data.config?.contentFormat === "html" &&
+                    : (typeView === undefined || typeView === "content" || typeView === "media") &&
+                        node.data.config?.contentFormat === "html" &&
                         (node.data.config?.content === undefined ||
                           node.data.config?.content === null ||
                           (typeof node.data.config.content === "string" &&
