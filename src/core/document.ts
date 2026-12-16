@@ -165,8 +165,8 @@ export const JSX_CONTENT_SEED = [
       width: "100%",
       minHeight: "350px",
       padding: "24px",
-      backgroundColor: "#ffffff",
-      color: "#111113",
+      backgroundColor: "transparent",
+      color: "inherit",
       fontFamily:
         "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
@@ -181,7 +181,7 @@ export const JSX_CONTENT_SEED = [
         text: '{{output || "Create an interface here with an assistant, pull from a workflow\'s output."}}',
         rawStyle: {
           fontSize: "30px",
-          color: "#52525b",
+          color: "color-mix(in srgb, currentColor 65%, transparent)",
           whiteSpace: "pre-wrap",
         },
       },
@@ -213,8 +213,8 @@ export const MEDIA_CONTENT_SEED = [
       justifyContent: "center",
       gap: "12px",
       textAlign: "center",
-      backgroundColor: "#ffffff",
-      color: "#111113",
+      backgroundColor: "transparent",
+      color: "inherit",
       fontFamily:
         "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
@@ -233,6 +233,20 @@ export const MEDIA_CONTENT_SEED = [
   },
 ];
 
+const MEDIA_KIND_ICON: Record<string, string> = {
+  image: "image",
+  video: "video",
+  audio: "music",
+  cast: "cast",
+};
+
+/** Media placeholder seed with an icon matching the media kind. */
+export function mediaContentSeed(media = "image") {
+  const seed = structuredClone(MEDIA_CONTENT_SEED) as any;
+  seed[0].children[0].icon = MEDIA_KIND_ICON[media] ?? "image";
+  return seed;
+}
+
 /** Default body for a content format when switching from empty/default-seed content. */
 export function contentSeed(
   format: string,
@@ -250,7 +264,7 @@ export function contentSeed(
       content === MARKDOWN_CONTENT_SEED ||
       content === HTML_CONTENT_SEED
       ? media
-        ? MEDIA_CONTENT_SEED
+        ? mediaContentSeed(media)
         : JSX_CONTENT_SEED
       : undefined;
   if (format === "markdown")
@@ -732,7 +746,7 @@ export function compileSqueed(
         content:
           contentFormat === "jsx" && empty && seedable
             ? mediaKind
-              ? MEDIA_CONTENT_SEED
+              ? mediaContentSeed(mediaKind)
               : JSX_CONTENT_SEED
             : contentFormat === "markdown" && empty && !src.$media && seedable
               ? MARKDOWN_CONTENT_SEED

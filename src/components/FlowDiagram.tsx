@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
-import { compileSqueed, getNode, HTML_CONTENT_SEED, JSX_CONTENT_SEED, MARKDOWN_CONTENT_SEED, MEDIA_CONTENT_SEED } from "../core/document";
+import { compileSqueed, getNode, HTML_CONTENT_SEED, JSX_CONTENT_SEED, MARKDOWN_CONTENT_SEED, mediaContentSeed } from "../core/document";
 import { bindDocumentCallbacks } from "../core/documentBinding";
 import { resolveFormNode } from "../core/forms";
 import { isColorOnlyUpdate, recolorGraph } from "../core/recolorGraph";
@@ -322,7 +322,7 @@ function FlowDiagramContent({
                     : Array.isArray(node.data.config.content) &&
                       !node.data.config.content.length))
                   ? {
-                      content: typeView === "media" ? MEDIA_CONTENT_SEED : JSX_CONTENT_SEED,
+                      content: typeView === "media" ? mediaContentSeed(node.data.config?.media) : JSX_CONTENT_SEED,
                     }
                   : (typeView === undefined || typeView === "content" || typeView === "media") &&
                       node.data.config?.contentFormat === "markdown" &&
@@ -342,7 +342,7 @@ function FlowDiagramContent({
                 ...(structured && form ? { ports } : {}),
                 ...(form ? { form: true } : {}),
                 // Media icons follow the kind: cast, video, otherwise image.
-                ...(typeView === "media" && !node.data.config?.icon
+                ...(typeView === "media"
                   ? {
                       icon:
                         node.data.config?.media === "cast"
