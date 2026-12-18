@@ -133,7 +133,7 @@ for (const width of [1440, 390]) {
       const node = page.locator('.flow-sdk-node[data-node-id="root.alpha"]');
       const surface = node.locator("[data-flow-node-surface]").first();
       const rows = surface.locator(":scope > div > div");
-      const expectedRows = format === "markdown" ? 2 : 1;
+      const expectedRows = 1;
       await expect(node.locator("[data-flow-content]")).toBeVisible();
       await expect(rows).toHaveCount(expectedRows);
       await expect(surface).toHaveCSS("border-radius", "0px");
@@ -141,12 +141,12 @@ for (const width of [1440, 390]) {
       await node.hover();
       await expect(rows).toHaveCount(expectedRows);
       if (format !== "markdown") {
-        await expect(node.locator("[data-flow-content-toggle]")).toHaveCount(0);
+        await expect(surface.locator("[data-flow-content-toggle]")).toHaveCount(0);
         await expect(node.getByRole("button", { name: "Expand preview", exact: true })).toHaveCount(1);
         const geometry = await surface.evaluate(element => {
           const surface = element.getBoundingClientRect();
           const content = element.querySelector("[data-flow-content-preview]")!.getBoundingClientRect();
-          return { topGap: content.top - surface.top, border: parseFloat(getComputedStyle(element).borderTopWidth) };
+          return { topGap: content.top - surface.top, border: parseFloat(getComputedStyle(element).borderTopWidth) * surface.width / element.offsetWidth };
         });
         expect(geometry.topGap).toBeLessThan(geometry.border + 1);
       }
@@ -176,7 +176,7 @@ for (const width of [1440, 390]) {
           window.__flowTest.configure({ nodeViewModes: { "root.alpha": "properties" } });
         });
         await expect(node.locator("[data-flow-content-preview]")).toHaveCount(0);
-        await expect(rows.first()).toHaveCSS("border-bottom-width", "1px");
+        await expect(node.getByRole("button", { name: "Expand preview" })).toHaveCount(0);
         await page.evaluate(() => window.__flowTest.configure({ nodeViewModes: { "root.alpha": "default" } }));
         await expect(rows).toHaveCount(1);
         await expect(node.locator("[data-flow-content-preview]")).toBeVisible();
@@ -195,7 +195,7 @@ for (const width of [1440, 390]) {
     const node = page.locator('.flow-sdk-node[data-node-id="root.alpha"]');
     await expect(node.getByText("Editable text", { exact: true })).toBeVisible();
     const source = await page.evaluate(() => structuredClone(window.__flowTest.document));
-    await node.getByText("Editable text", { exact: true }).dblclick();
+    await node.locator("[data-flow-node-surface]").dblclick({ position: { x: 45, y: 35 } });
     const form = page.getByRole("dialog", { name: "Configure Editable text", exact: true });
     const input = form.getByRole("textbox", { name: "Node content", exact: true });
     await expect(form).toBeVisible();
@@ -211,13 +211,13 @@ for (const width of [1440, 390]) {
     await input.press("Control+Enter");
     await expect(form).not.toBeVisible();
     await expect.poll(() => page.evaluate(() => window.__flowTest.document.alpha.$label)).toBe("First line\nSecond line");
-    await node.getByText("First line Second line", { exact: true }).dblclick();
+    await node.locator("[data-flow-node-surface]").dblclick({ position: { x: 45, y: 35 } });
     const edit = page.getByRole('dialog').getByRole('textbox', { name: 'Node content', exact: true });
     await expect(edit).toHaveValue("First line\nSecond line");
     await edit.fill("Cancelled");
     await edit.press("Escape");
     await expect.poll(() => page.evaluate(() => window.__flowTest.document.alpha.$label)).toBe("First line\nSecond line");
-    await node.getByText("First line Second line", { exact: true }).dblclick();
+    await node.locator("[data-flow-node-surface]").dblclick({ position: { x: 45, y: 35 } });
     await edit.fill("Editable text");
     await page.getByRole('dialog').getByRole('button', { name: 'Close node configuration', exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.__flowTest.document)).toEqual(source);
@@ -230,10 +230,10 @@ for (const width of [1440, 390]) {
       expect(await page.evaluate(() => window.__flowTest.document)).toEqual(source);
     }
     await page.evaluate(() => window.__flowTest.configure({ readOnly: true }));
-    await node.getByText("Editable text", { exact: true }).dblclick();
+    await node.locator("[data-flow-node-surface]").dblclick({ position: { x: 45, y: 35 } });
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.evaluate(() => window.__flowTest.configure({ readOnly: false, editable: false }));
-    await node.getByText("Editable text", { exact: true }).dblclick();
+    await node.locator("[data-flow-node-surface]").dblclick({ position: { x: 45, y: 35 } });
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
   for (const variant of variants) {
@@ -241,7 +241,7 @@ for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await ready(page, "graph=basic-json");
       await page.evaluate(({ format, icon }) => {
-        window.__flowTest.configure({ allNodesIconLabel: false, selectionToolbar: false, bottomBarCollapsed: false });
+        window.__flowTest.configure({ allNodesIconLabel: false, selectionToolbar: false, bottomBarCollapsed: false, disableAnimations: true });
         const content = format === "text" ? {} : {
           $contentFormat: format,
           $content: format === "jsx" ? [{ type: "text", text: "Preserved content" }] : format === "html" ? "<p>Preserved content</p>" : "Preserved content",
@@ -264,7 +264,13 @@ for (const width of [1440, 390]) {
       const expectedIcon = await reference.locator(surfaceIcon).innerHTML();
       const expectedCustomIcon = await customReference.locator(surfaceIcon).innerHTML();
       const source = await page.evaluate(() => JSON.stringify(window.__flowTest.document));
-      await node.getByText("Default icon", { exact: true }).click();
+      const surface = node.locator("[data-flow-node-surface]").first();
+      await expect(surface).toBeVisible();
+      const bounds = await surface.boundingBox();
+      await surface.click({ position: { x: bounds!.width / 2, y: bounds!.height * 0.07 } });
+      await expect.poll(() => page.evaluate(() =>
+        window.__flowTest.events.some(event => event.name === "select-node" && event.value === "root.alpha"),
+      )).toBe(true);
       for (let cycle = 0; cycle < 3; cycle++) {
         await page.keyboard.press("Enter");
         await expect(node.locator("[data-flow-icon-label]")).toBeVisible();
@@ -289,7 +295,7 @@ for (const width of [1440, 390]) {
         expect(await custom.locator(surfaceIcon).innerHTML()).toBe(expectedCustomIcon);
         await expect(node.locator("[data-flow-content]")).toHaveCount(0);
         await page.screenshot({ path: test.info().outputPath(`compact-${cycle}.png`) });
-        await node.getByText("Default icon", { exact: true }).click();
+        await node.locator("[data-flow-node-surface]").first().click();
         await node.getByRole("button", { name: variant.format === "text" ? "Show text" : "Show properties", exact: true }).click();
         await expect(node.locator("[data-flow-icon-label]")).toHaveCount(0);
         await expect(node.getByText("Default icon", { exact: true })).toBeVisible();

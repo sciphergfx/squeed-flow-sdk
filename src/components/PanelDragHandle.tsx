@@ -17,7 +17,7 @@ export function PanelDragHandle({
     y: number;
     left: number;
     top: number;
-  }>();
+  } | undefined>(undefined);
   const { colorInactive } = useCustomColors();
   const panel = () =>
     handle.current?.closest<HTMLElement>("[data-flow-floating-panel]");

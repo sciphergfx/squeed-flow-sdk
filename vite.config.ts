@@ -31,7 +31,6 @@ export default defineConfig({
             "@chakra-ui/react",
             "@emotion/react",
             "@emotion/styled",
-            "framer-motion",
             "typescript",
           ].includes(id) ||
           id.startsWith("react-icons") ||

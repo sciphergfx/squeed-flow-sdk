@@ -1,4 +1,4 @@
-import { getNode, type SqueedJson } from "../../src/core/squeedEdits";
+import { getNode, type FlowDocument } from "../../src/core/document";
 import type { FormSchema } from "../../src/core/forms";
 import { validateResourceMapping } from "../workflow-state/resourceMapping";
 import type { DiagramBindings, DiagramDesign } from "./types";
@@ -81,10 +81,10 @@ export function validateConfiguration(
 
 export function captureConfiguredDesign(
   design: DiagramDesign,
-  view: SqueedJson,
-  baseView?: SqueedJson,
+  view: FlowDocument,
+  baseView?: FlowDocument,
 ): DiagramDesign {
-  const overrides: Record<string, SqueedJson> = {};
+  const overrides: Record<string, FlowDocument> = {};
   const removedOverrides: Record<string, string[]> = {};
   const edgeOverrides: NonNullable<DiagramDesign["edgeOverrides"]> = {};
   const editable = (field: string) =>
@@ -157,9 +157,9 @@ function connectionIdentity(
 }
 
 export function applyConfiguredAppearance(
-  view: SqueedJson,
+  view: FlowDocument,
   design: DiagramDesign,
-): SqueedJson {
+): FlowDocument {
   const next = { ...view };
   for (const [key, properties] of Object.entries(design.overrides ?? {}))
     if (Object.hasOwn(next, key)) next[key] = { ...next[key], ...properties };
@@ -186,7 +186,7 @@ export function applyConfiguredAppearance(
 }
 
 export function exportConfiguredSource(
-  state: SqueedJson,
+  state: FlowDocument,
   bindings: DiagramBindings,
 ) {
   const result = getNode(state, bindings.exportAddress);
@@ -197,9 +197,9 @@ export function exportConfiguredSource(
 }
 
 export function sourceWithoutRegistries(
-  state: SqueedJson,
+  state: FlowDocument,
   bindings: DiagramBindings,
-): SqueedJson {
+): FlowDocument {
   const next = structuredClone(state);
   for (const resource of bindings.resources ?? [])
     delete next[resource.registry];

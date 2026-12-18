@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document controls · Squeed Flow</title>
+  <style>
+    body { color: #182c36; background: #f0f5f5; font: 1rem/1.5 system-ui; margin: 0; }
+    main, form:popover-open { display: grid; gap: 1rem; }
+    main { max-width: 32rem; margin: 12vh auto; padding: 1.5rem; }
+    h1 { font-size: 1.5rem; margin: 0; }
+    section, [popover] { background: white; padding: 1.25rem; border: 1px solid #adbfc4; border-radius: 1rem; }
+    section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+    output { overflow-wrap: anywhere; font-weight: 600; }
+    button, input { font: inherit; border-radius: .5rem; padding: .55rem .85rem; border: 1px solid #627881; }
+    button { color: white; background: #065d5c; cursor: pointer; }
+    button:disabled { background: #e1eaea; color: #465660; cursor: default; }
+    input { display: block; margin-top: .25rem; max-width: 65vw; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  </style>
+  <script type="importmap">
+    {"imports":{"@squeed/flow-sdk/core":"../../dist/documentCore.js"}}
+  </script>
+</head>
+<body>
+  <main>
+    <h1>Workflow step</h1>
+    <section aria-label="Selected step">
+      <output id="title"></output>
+      <div role="group" aria-label="Document actions">
+        <button popovertarget="editor">Rename</button>
+        <button id="undo" disabled>Undo</button>
+      </div>
+    </section>
+    <form popover id="editor">
+      <label>Step name<input name="label" required pattern=".*\S.*" maxlength="80"></label>
+      <button>Save</button>
+    </form>
+    <pre id="source"></pre>
+  </main>
+  <script type="module">
+    import { getNode, setNodeProp } from "@squeed/flow-sdk/core";
+
+    let model = { review: { $label: "Review draft" } };
+    const history = [];
+    const editor = document.querySelector("#editor");
+    const input = editor.elements.label;
+    const undo = document.querySelector("#undo");
+    function render() {
+      document.querySelector("#title").textContent = getNode(model, "root.review").$label;
+      document.querySelector("#source").textContent = JSON.stringify(model, null, 2);
+      undo.disabled = history.length === 0;
+    }
+    editor.ontoggle = event => {
+      if (event.newState === "open") {
+        input.value = getNode(model, "root.review").$label;
+        input.select();
+      }
+    };
+    editor.onsubmit = event => {
+      event.preventDefault();
+      history.push(model);
+      model = setNodeProp(model, "root.review", "$label", input.value.trim());
+      editor.hidePopover();
+      render();
+    };
+    undo.onclick = () => {
+      model = history.pop();
+      render();
+    };
+    render();
+  </script>
+</body>
+</html>

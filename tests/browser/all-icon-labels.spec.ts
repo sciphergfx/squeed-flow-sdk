@@ -8,6 +8,7 @@ for (const width of [1440, 390]) {
       await ready(page, "graph=basic-json");
       await page.evaluate((format) => {
         window.__flowTest.configure({
+          disableAnimations: true,
           selectionToolbar: false,
           allNodesIconLabel: false,
         });
@@ -27,8 +28,12 @@ for (const width of [1440, 390]) {
       await expect(content).toBeVisible();
       const before = await page.evaluate(() => JSON.stringify(window.__flowTest.document));
       for (let cycle = 0; cycle < 2; cycle++) {
-        await node.getByText("Content Preview", { exact: true }).click();
-        await node.getByRole("button", { name: "Show icon", exact: true }).click();
+        const showIcon = node.getByRole("button", { name: "Show icon", exact: true });
+        await expect(async () => {
+          await node.getByTitle("Content Preview", { exact: true }).hover({ timeout: 1000 });
+          await expect(showIcon).toBeVisible({ timeout: 500 });
+        }).toPass({ timeout: 5000 });
+        await showIcon.click();
         await expect(node.locator("[data-flow-icon-label]")).toBeVisible();
         await expect(node.locator("[data-flow-icon-caption]")).toHaveText("Content Preview");
         await expect(content).toHaveCount(0);
@@ -417,7 +422,11 @@ for (const width of [1440, 390]) {
     await node.getByText("Edited agent", { exact: true }).dblclick();
     await expect(input).toBeFocused();
     await input.press("Enter");
-    await node.getByText("Edited agent", { exact: true }).dblclick();
+    await expect(input).toHaveCount(0);
+    await node.hover();
+    await node.getByRole("button", { name: "Show properties" }).click();
+    await expect(node.getByText("Ready", { exact: true })).toBeVisible();
+    await node.getByText("Ready", { exact: true }).dblclick();
     const form = page.getByRole("dialog", {
       name: "Configure Edited agent",
       exact: true,
@@ -500,7 +509,7 @@ for (const width of [1440, 390]) {
       .evaluateAll((buttons) =>
         buttons.map((button) => button.getAttribute("aria-label")),
       );
-    expect(labels[labels.indexOf("Compact layout") + 1]).toBe("Collapse all");
+    expect(labels.indexOf("Compact layout")).toBe(labels.indexOf("Collapse all") + 1);
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-pressed", "true");

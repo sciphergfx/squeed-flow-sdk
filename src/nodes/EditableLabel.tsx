@@ -116,6 +116,7 @@ export const EditableLabel = ({
         {editValue || " "}
       </Text>
       <Input
+        aria-label="Node label"
         ref={inputRef}
         value={editValue}
         onChange={(e) => setEditValue(e.target.value)}
@@ -133,7 +134,7 @@ export const EditableLabel = ({
         bg="transparent"
         borderWidth={0}
         _focus={{ outline: "none", boxShadow: "none" }}
-        _focusVisible={{ outline: "none", boxShadow: "none" }}
+        _focusVisible={{ outline: "2px solid currentColor", outlineOffset: "2px" }}
         p={0}
         display="block"
         position="absolute"

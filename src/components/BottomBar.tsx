@@ -845,7 +845,7 @@ const BottomBar = ({
                   <Text
                     fontSize="xs"
                     textTransform="uppercase !important"
-                    color={isDark ? "whiteAlpha.600" : "blackAlpha.500"}
+                    color={isDark ? "whiteAlpha.800" : "blackAlpha.700"}
                     ml={1}
                   >
                     {direction.toUpperCase()}

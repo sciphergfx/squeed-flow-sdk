@@ -52,13 +52,25 @@ test("structured forms preserve an explicitly grouped resource registry", () => 
   assert.equal(projected.slots.size, 0);
 });
 
+test("unbound dictionaries stay inline", () => {
+  const result = projectStructuredForms(state, {
+    "root.tools": { address: "root", type: "Registry" },
+  }, schema, nodes);
+  assert.deepEqual(result.nodes, []);
+  assert.deepEqual(result.edges, []);
+});
+
 test("ordinary structured forms still expand nested objects", () => {
+  const nested = structuredClone(schema);
+  const tools = nested.Registry.properties.tools.type;
+  if (tools.kind !== "object") throw new Error("Expected nested object");
+  tools.properties.lookup = { type: tools.additionalProperties!, optional: false };
   const projected = projectStructuredForms(
     state,
     {
       "root.tools": { address: "root", type: "Registry" },
     },
-    schema,
+    nested,
     nodes,
   );
   assert.ok(projected.nodes.length > 0);

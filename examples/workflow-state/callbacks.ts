@@ -6,8 +6,8 @@ import type {
 import {
   getNode,
   setNodeProp,
-  type SqueedJson,
-} from "../../src/core/squeedEdits";
+  type FlowDocument,
+} from "../../src/core/document";
 import bindings from "./bindings.json";
 import type { FlowDiagramEdge, FlowDirection } from "../../src/types";
 import { applyStateEdits } from "../../src/utils/formState";
@@ -58,10 +58,10 @@ const resourceFields = [
 ] as const;
 
 export function projectWorkflowStateView(
-  view: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  state: FlowDocument,
   direction: FlowDirection | "C" = "LR",
-): SqueedJson {
+): FlowDocument {
   const [sourceSide, targetSide] =
     direction === "RL"
       ? ["left", "right"]
@@ -164,12 +164,12 @@ export function projectWorkflowStateView(
 }
 
 export function attachWorkflowResourceReference(
-  state: SqueedJson,
+  state: FlowDocument,
   edge: Pick<
     FlowDiagramEdge["data"],
     "source" | "target" | "sourceProperty" | "targetProperty"
   >,
-): SqueedJson {
+): FlowDocument {
   if (edge.targetProperty !== "resource:input") return state;
   const binding = Object.entries(bindings).find(
     ([address]) => address === edge.source,
@@ -209,9 +209,9 @@ export function attachWorkflowResourceReference(
 }
 
 export function removeWorkflowResourceReference(
-  state: SqueedJson,
+  state: FlowDocument,
   edge: Pick<FlowDiagramEdge["data"], "source" | "target" | "sourceProperty">,
-): SqueedJson {
+): FlowDocument {
   const binding = Object.entries(bindings).find(
     ([address]) => address === edge.source,
   )?.[1];

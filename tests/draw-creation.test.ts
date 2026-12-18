@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bindSqueedCallbacks } from "../src/core/squeedBinding";
+import { bindDocumentCallbacks } from "../src/core/documentBinding";
 import {
   compileSqueed,
   getNode,
-  type SqueedJson,
-} from "../src/core/squeedEdits";
+  type FlowDocument,
+} from "../src/core/document";
 
 test("the first Array draw creates two siblings once per origin and survives reload", () => {
-  let json: SqueedJson = {
+  let json: FlowDocument = {
     $hideRoot: true,
     origin: { $view: "text", $label: "Origin" },
     other: { $view: "text" },
   };
   let saves = 0;
   const draw = (sourceNodeId: string, isArrayMode = true) => {
-    const callbacks = bindSqueedCallbacks(
+    const callbacks = bindDocumentCallbacks(
       json,
       compileSqueed(json).edges,
       {},
@@ -54,8 +54,8 @@ test("the first Array draw creates two siblings once per origin and survives rel
 });
 
 test("Array draws from arrays retain numeric sibling addresses", () => {
-  let json: SqueedJson = { origin: [] };
-  const callbacks = bindSqueedCallbacks(json, [], {}, (next) => {
+  let json: FlowDocument = { origin: [] };
+  const callbacks = bindDocumentCallbacks(json, [], {}, (next) => {
     json = next;
   });
   callbacks.onNodeCreate!({

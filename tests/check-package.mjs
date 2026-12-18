@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const major = process.env.REACT_MAJOR ?? "18";
+assert.match(major, /^(18|19)$/);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const directory = await mkdtemp(join(tmpdir(), "flow-sdk-consumer-"));
 function run(command, args, cwd = directory, capture = false) {
@@ -47,12 +49,14 @@ try {
     directory,
     "--ignore-scripts",
     "--no-audit",
+    "--strict-peer-deps",
     "--no-fund",
     join(directory, pack.filename),
-    "react@18",
-    "react-dom@18",
-    "@types/react@18",
-    "@types/react-dom@18",
+    "@chakra-ui/react@3.36.1",
+    `react@${major}`,
+    `react-dom@${major}`,
+    `@types/react@${major}`,
+    `@types/react-dom@${major}`,
   ]);
   const manifest = JSON.parse(
     await readFile(
@@ -64,12 +68,9 @@ try {
     await readFile(join(root, "package.json"), "utf8"),
   );
   assert.equal(manifest.version, expected.version);
-  assert.equal(typeof manifest.peerDependencies["markdown-to-jsx"], "string");
-  assert.equal(
-    manifest.peerDependencies["markdown-to-jsx"],
-    expected.peerDependencies["markdown-to-jsx"],
-  );
-  assert.ok(!("markdown-to-jsx" in manifest.dependencies));
+  assert.deepEqual(manifest.peerDependencies, expected.peerDependencies);
+  for (const name of ["markdown-to-jsx", "react-icons", "@emotion/styled"])
+    assert.equal(manifest.dependencies[name], expected.dependencies[name]);
   assert.equal(
     manifest.dependencies.typescript,
     expected.dependencies.typescript,

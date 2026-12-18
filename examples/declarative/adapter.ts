@@ -1,4 +1,4 @@
-import { getNode, type SqueedJson } from "../../src/core/squeedEdits";
+import { getNode, type FlowDocument } from "../../src/core/document";
 import type { StateFormBinding } from "../../src/utils/formState";
 import type { WorkflowDependencyMapping } from "../workflow-state/dependencies";
 import type { DiagramBindings, DiagramDesign } from "./types";
@@ -6,11 +6,11 @@ import { projectConfiguredResources } from "./resources";
 import { validateConfiguration } from "./configuration";
 
 export function fieldValue(record: unknown, field: string) {
-  return field ? getNode(record as SqueedJson, `root.${field}`) : record;
+  return field ? getNode(record as FlowDocument, `root.${field}`) : record;
 }
 
 export function createConfiguredDiagram(
-  source: SqueedJson,
+  source: FlowDocument,
   config: DiagramBindings,
   design: DiagramDesign,
 ) {
@@ -31,7 +31,7 @@ export function createConfiguredDiagram(
   const records = getNode(state, collection.address);
   if (!records || typeof records !== "object")
     throw new Error(`Collection not found: ${collection.address}`);
-  const view: SqueedJson = {
+  const view: FlowDocument = {
     $label: getNode(state, config.title),
     ...design.root,
   };
@@ -41,7 +41,7 @@ export function createConfiguredDiagram(
     id: string;
     key: string;
     address: string;
-    record: SqueedJson;
+    record: FlowDocument;
   }[] = [];
   const subtitle = (record: unknown, fields: string[]) =>
     fields

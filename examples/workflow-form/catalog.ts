@@ -4,7 +4,7 @@ import type {
   FormOptionsRequest,
   FormValue,
 } from "../../src/core/forms";
-import type { SqueedJson } from "../../src/core/squeedEdits";
+import type { FlowDocument } from "../../src/core/document";
 import type { StateForms } from "../../src/utils/formState";
 
 interface CatalogField {
@@ -44,7 +44,7 @@ export function createConfigCatalog() {
     steps: [],
     configs: {},
   };
-  const view: SqueedJson = { $label: state.name };
+  const view: FlowDocument = { $label: state.name };
   const bindings: StateForms["bindings"] = {};
   for (const type of coverage.enabledStepTypes) {
     const fields = schemas[type] ?? [];

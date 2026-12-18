@@ -37,14 +37,15 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
     ({ data }) =>
       data.type !== "grid" &&
       !data.config?.parentContainer &&
-      data.config?.contentFormat === "jsx" &&
+      (data.config?.contentFormat === "jsx" || data.config?.contentFormat === "html") &&
       (typeof data.config?.content === "string" ||
         Array.isArray(data.config?.content)),
   );
   const [selectedId, setSelectedId] = useState(nodeId);
   // Dragging moves the toolbar off the page header it covers.
   const [drag, setDrag] = useState({ x: 0, y: 0 });
-  const dragFrom = useRef<{ x: number; y: number; dx: number; dy: number }>();
+  const dragFrom = useRef<{ x: number; y: number; dx: number; dy: number } | undefined>(undefined);
+  const [editingId, setEditingId] = useState<string>();
   const [elementEdit, setElementEdit] = useState(false);
   const picked = useRef(new Set<string>());
   const [all, setAll] = useState(false);
@@ -65,6 +66,13 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
     nodes[0];
   const index = nodes.indexOf(active);
   const editable = !!config.editable && !readOnly;
+  const editing = editable && !!active && editingId === active.data.id;
+  useEffect(() => {
+    if (!editable || (editingId && editingId !== active?.data.id)) {
+      setEditingId(undefined);
+      setElementEdit(false);
+    }
+  }, [editable, editingId, active?.data.id]);
   const dimension = (value: unknown) => {
     if (typeof value === "number")
       return value > 0 && Number.isFinite(value) ? String(value) : "";
@@ -204,7 +212,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
                 data-flow-content-navigation=""
                 aria-label="Previous content"
                 icon={<PiCaretLeft size={20} />}
-                disabled={index <= 0}
+                disabled={editing || index <= 0}
                 onClick={() => navigate(-1)}
                 rememberAction={false}
                 size="sm"
@@ -224,7 +232,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
                 data-flow-content-navigation=""
                 aria-label="Next content"
                 icon={<PiCaretRight size={20} />}
-                disabled={index >= nodes.length - 1}
+                disabled={editing || index >= nodes.length - 1}
                 onClick={() => navigate(1)}
                 rememberAction={false}
                 size="sm"
@@ -333,6 +341,22 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
               </ToolbarTooltip>
             )}
             {editable && (
+              <ToolbarTooltip label="Edit content source">
+                <ToolbarIconButton
+                  aria-label="Edit content source"
+                  icon={<PiCode size={20} />}
+                  disabled={editing}
+                  onClick={() => {
+                    setElementEdit(false);
+                    setEditingId(active.data.id);
+                  }}
+                  rememberAction={false}
+                  size="sm"
+                  variant="ghost"
+                />
+              </ToolbarTooltip>
+            )}
+            {editable && (
               <ToolbarTooltip label="Edit elements">
                 <ToolbarIconButton
                   aria-label="Edit elements"
@@ -392,6 +416,9 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
           }
         >
           <EditableContent
+            key={editing ? "editor" : "preview"}
+            editOnMount={editing}
+            onEditEnd={() => setEditingId(undefined)}
             nodeId={active.data.id}
             content={active.data.config.content}
             format={active.data.config.contentFormat as ContentFormat}

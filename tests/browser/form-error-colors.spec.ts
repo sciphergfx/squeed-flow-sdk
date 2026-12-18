@@ -17,19 +17,24 @@ for (const width of [1440, 390]) {
           formSchema: {
             Sample: {
               kind: "object",
-              properties: { name: { type: { kind: "string" } } },
+              properties: { name: { type: { kind: "string" }, optional: false } },
               additionalProperties: { kind: "json" },
             },
           },
         });
         window.__flowTest.replaceForms({
           structured,
+          onChange: () => {},
           state: { sample: { name: "" } },
           bindings: { "root.sample": { address: "root.sample", type: "Sample" } },
         });
       }, structured);
       const node = page.locator('.flow-sdk-node[data-node-id="root.sample"]');
-      await node.locator('p[title="Sample"]').dblclick();
+      await expect(node).toBeVisible();
+      const trigger = node.getByRole("group").first();
+      await trigger.focus();
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press("Enter");
       const form = page.getByRole("dialog", { name: "Configure Sample", exact: true });
       await expect(form.getByRole("alert")).toHaveCount(1);
       if (structured) {

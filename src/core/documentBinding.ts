@@ -6,7 +6,7 @@ import {
 import { createFormNode } from "./createFormNode";
 import type { FormSchema } from "./forms";
 import { applyFormChange } from "./forms";
-import { copySelection, duplicateSelection } from "./selectionEdits";
+import { copySelection, duplicateSelection, reparentNode } from "./selectionEdits";
 import {
   addChild,
   addConnection,
@@ -141,6 +141,18 @@ export function bindDocumentCallbacks(
         address: id,
         key: "$label",
         value: label,
+      });
+    },
+    onNodeSubtitleChange: (id, subtitle) => {
+      callbacks.onNodeSubtitleChange?.(id, subtitle);
+      emit(setNodeProp(json, id, "$subtitle", subtitle || undefined), {
+        type: "nodeLabel", address: id, key: "$subtitle", value: subtitle,
+      });
+    },
+    onNodeParentChange: (id, parent) => {
+      callbacks.onNodeParentChange?.(id, parent);
+      emit(reparentNode(json, id, parent), {
+        type: "nodeStyle", address: id, key: "$parent", value: parent,
       });
     },
     onNodeContentChange: (id, content) => {

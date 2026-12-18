@@ -3,15 +3,15 @@ import {
   addConnection,
   getNode,
   setCollapsed,
-  type SqueedJson,
-} from "../../src/core/squeedEdits";
+  type FlowDocument,
+} from "../../src/core/document";
 import type { FlowNodeCreationRequest } from "../../src/types";
 import { applyStateEdits, type StateForms } from "../../src/utils/formState";
 import type { DiagramBindings, DiagramDesign } from "./types";
 
 export interface ReusableDrawPackage {
   version: 1;
-  source: SqueedJson;
+  source: FlowDocument;
   bindings: DiagramBindings;
   design: DiagramDesign;
   schema: FormSchema;
@@ -45,8 +45,8 @@ const bindingPort = (
 
 export function reusableDrawItems(
   config: ReusableDrawPackage | undefined,
-  view: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  state: FlowDocument,
   schema: FormSchema,
   bindings: StateForms["bindings"],
   request?: FlowNodeCreationRequest,
@@ -125,7 +125,7 @@ export function reusableDrawItems(
   return items;
 }
 
-export function revealReusable(view: SqueedJson, address: string) {
+export function revealReusable(view: FlowDocument, address: string) {
   let next = view;
   let parent = getNode(view, address)?.$parent;
   const seen = new Set<string>();
@@ -138,7 +138,7 @@ export function revealReusable(view: SqueedJson, address: string) {
 }
 
 export function connectReusable(
-  view: SqueedJson,
+  view: FlowDocument,
   request: FlowNodeCreationRequest,
   address: string,
   port: string,
@@ -190,7 +190,7 @@ export function createReusableStep(
   const sample = Object.values(records).find(
     (record) => getNode(record, `root.${collection.typeField}`) === item.kind,
   );
-  let record: SqueedJson = {};
+  let record: FlowDocument = {};
   const defaults =
     collection.templates?.[item.kind]?.defaults ??
     (collection.propertiesField

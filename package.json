@@ -26,6 +26,26 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/documentCore.d.ts",
+        "default": "./dist/documentCore.js"
+      },
+      "require": {
+        "types": "./dist/documentCore.d.cts",
+        "default": "./dist/documentCore.cjs"
+      }
+    },
+    "./layout": {
+      "import": {
+        "types": "./dist/engine/layeredLayout.d.ts",
+        "default": "./dist/engine/layeredLayout.js"
+      },
+      "require": {
+        "types": "./dist/engine/layeredLayout.d.cts",
+        "default": "./dist/engine/layeredLayout.cjs"
+      }
     }
   },
   "files": [
@@ -34,7 +54,7 @@
   ],
   "scripts": {
     "dev": "vite build --watch",
-    "build": "tsc && vite build && node scripts/finalize-build.mjs",
+    "build": "tsc && vite build && tsc src/documentCore.ts src/engine/layeredLayout.ts --target ES2020 --module ESNext --moduleResolution bundler --skipLibCheck --declaration --outDir dist && node scripts/finalize-build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node tests/run-unit.mjs",
@@ -42,25 +62,25 @@
     "test:package": "npm run build && node tests/check-package.mjs",
     "check:release": "npm test && node tests/check-package.mjs && npm audit --omit=dev --audit-level=moderate",
     "prepack": "npm run build",
-    "test:serve": "vite --config tests/vite.config.ts --host 127.0.0.1 --port 4196 --strictPort"
+    "test:serve": "vite --config tests/vite.config.ts --host 127.0.0.1 --port 4196 --strictPort",
+    "benchmark": "npm run build && node scripts/benchmark.mjs"
   },
   "peerDependencies": {
     "@chakra-ui/react": "^3.36.0",
     "@emotion/react": "^11.0.0",
-    "@emotion/styled": "^11.0.0",
-    "framer-motion": "^11.0.0 || ^12.0.0",
-    "markdown-to-jsx": "^9.10.2",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "react-icons": "^5.3.0"
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "dependencies": {
+    "@emotion/styled": "^11.0.0",
     "dagre": "0.8.5",
-    "dompurify": "^3.4.15",
+    "dompurify": "^3.5.1",
     "html-to-image": "^1.11.13",
     "lodash": "^4.18.1",
     "lodash-es": "^4.18.1",
+    "markdown-to-jsx": "^9.10.2",
     "next-themes": "^0.4.6",
+    "react-icons": "^5.3.0",
     "typescript": "^5.6.3",
     "uuid": "^11.1.1"
   },
@@ -71,9 +91,10 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
+    "axe-core": "^4.13.0",
     "esbuild": "^0.28.2",
-    "markdown-to-jsx": "^9.10.2",
-    "react-icons": "^5.7.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "vite": "^6.2.4",
     "vite-plugin-dts": "^4.0.0"
   }

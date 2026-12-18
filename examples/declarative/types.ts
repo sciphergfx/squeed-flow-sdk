@@ -1,4 +1,4 @@
-import type { SqueedJson } from "../../src/core/squeedEdits";
+import type { FlowDocument } from "../../src/core/document";
 import type { StateFormBinding } from "../../src/utils/formState";
 import type { ResourceMapping } from "../workflow-state/resourceMapping";
 
@@ -55,9 +55,9 @@ export interface DiagramDesign {
   defaults: Record<string, any>;
   types: Record<string, Record<string, any>>;
   nodes: Record<string, Record<string, any>>;
-  overrides?: Record<string, SqueedJson>;
+  overrides?: Record<string, FlowDocument>;
   removedOverrides?: Record<string, string[]>;
-  edgeOverrides?: Record<string, { set: SqueedJson; remove: string[] }>;
+  edgeOverrides?: Record<string, { set: FlowDocument; remove: string[] }>;
   canvas?: {
     direction?: "LR" | "RL" | "TB" | "BT" | "C";
     themeColor?: string;

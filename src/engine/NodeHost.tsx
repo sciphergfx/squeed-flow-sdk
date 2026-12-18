@@ -87,7 +87,7 @@ function NodeHost({
   const rows = resolvedRows ?? measuredRows;
   const [surface, setSurface] = useState<NodeSurface>();
   const previewId = useId();
-  const previewRef = useRef<HTMLDivElement>();
+  const previewRef = useRef<HTMLDivElement | undefined>(undefined);
   const hasGridPreview = !!gridPreview;
   const floatingPreview = !!gridPreview?.floating;
 

@@ -1,6 +1,14 @@
 import { copyFile } from "node:fs/promises";
+import { build } from "esbuild";
 
-await copyFile(
-  new URL("../dist/index.d.ts", import.meta.url),
-  new URL("../dist/index.d.cts", import.meta.url),
-);
+const standalone = ["documentCore", "engine/layeredLayout"];
+await build({
+  entryPoints: standalone.map(name => `src/${name}.ts`),
+  outbase: "src",
+  outdir: "dist",
+  outExtension: { ".js": ".cjs" },
+  format: "cjs",
+  target: "es2020",
+});
+for (const name of ["index", ...standalone])
+  await copyFile(`dist/${name}.d.ts`, `dist/${name}.d.cts`);

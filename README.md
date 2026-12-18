@@ -40,13 +40,31 @@ and agent workflows driven over MCP at [squeed.co/mcp](https://squeed.co/mcp).
 ## Install
 
 ```bash
-npm install @squeed/flow-sdk react@^18 react-dom@^18 markdown-to-jsx@^9.10.2
+npm install @squeed/flow-sdk @chakra-ui/react@3.36.1 @emotion/react@11
 ```
 
-Requires React 18, Chakra UI 3.36+, and `react-icons` 5.3+. Remaining peer
-dependencies install automatically with npm 7+. React 19 is not currently
-supported. The Markdown renderer is a required peer supplied by your app, not
-bundled with the SDK.
+Use matching React and React DOM majors (18 or 19). The renderer shares
+React, React DOM, Chakra UI 3.36+ and Emotion React 11 with your app.
+The SDK installs the Markdown renderer, icons and Emotion Styled.
+See [verification notes](docs/verification.md) for tested versions and open issues.
+
+### Edit a document without mounting React
+
+```ts
+import { getNode, setNodeProp } from "@squeed/flow-sdk/core";
+
+const original = { task: { $label: "Draft" } };
+const next = setNodeProp(original, "root.task", "$label", "Ready");
+console.log(getNode(next, "root.task").$label); // Ready
+```
+
+The core entry point has no UI imports. It also exports `addressToPath` and
+`updateNode`. The package still declares renderer peers at installation time.
+Use the main entry point for compilation and rendering.
+
+The [native controls example](examples/core-controls/index.html) uses the core
+module for rename and undo. After `npm run build`, run
+`npx playwright test core-controls.spec.ts --headed` to exercise the example.
 
 ## Quick Start
 
@@ -56,11 +74,11 @@ import { useState } from "react";
 import {
   FlowDiagram,
   type FlowDirection,
-  type SqueedJson,
+  type FlowDocument,
 } from "@squeed/flow-sdk";
 
 function App() {
-  const [doc, setDoc] = useState<SqueedJson>({
+  const [doc, setDoc] = useState<FlowDocument>({
     service: { $label: "Service", $collapsed: false, worker: {} },
     database: { $label: "Database" },
   });
@@ -140,7 +158,7 @@ rendering:
 
 | Prop            | Type                   | Description                                       |
 | --------------- | ---------------------- | ------------------------------------------------- |
-| `json`          | `SqueedJson`           | Parsed JSON document; takes precedence over nodes |
+| `json`          | `FlowDocument`           | Parsed JSON document; takes precedence over nodes |
 | `nodes`/`edges` | `FlowDiagramNode[]` / `FlowDiagramEdge[]` | Pre-computed graph             |
 | `title`         | `string`               | Root node title (default `"untitled"`)            |
 | `config`        | `FlowDiagramConfig`    | Layout, theme, interaction, and rendering options |
@@ -170,6 +188,35 @@ config={{
 Use `$collapsed: true` to collapse a JSON branch and `false` to keep its
 expansion control. `readOnly` disables graph gestures and edits while leaving
 toolbar navigation available.
+
+### Layout for large directed graphs
+
+Set `config={{ layout: "layered", direction: "LR" }}` for flat, acyclic
+graphs where predictable spacing and layout speed matter. The renderer keeps
+Dagre as its default and falls back to it for cycles and nested groups.
+Layered layout keeps input order within each rank. It does not minimize
+edge crossings or reserve space for edge labels.
+
+You can also calculate node centers without React, Chakra or a browser.
+
+```ts
+import { layeredLayout } from "@squeed/flow-sdk/layout";
+
+const positions = layeredLayout(
+  [
+    { id: "draft", width: 180, height: 80 },
+    { id: "review", width: 180, height: 80 },
+  ],
+  [{ source: "draft", target: "review" }],
+  { rankDir: "LR", rankSep: 100 },
+);
+console.log(positions?.get("review"));
+```
+
+The standalone function returns a map keyed by node ID, or `undefined` for
+duplicate IDs, cycle detection or parent groups. It ignores edges whose endpoints
+are missing. Use measured dimensions in pixels. The other supported directions
+are `RL`, `TB` and `BT`.
 
 ## Callbacks
 

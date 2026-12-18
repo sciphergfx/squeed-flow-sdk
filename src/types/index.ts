@@ -72,6 +72,7 @@ export interface FlowConnectionRef {
 
 export type LayoutAlgorithm =
   | "dagre"
+  | "layered"
   | "elk"
   | "tidytree"
   | "concentric"

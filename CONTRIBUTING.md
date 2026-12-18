@@ -55,7 +55,7 @@ Start with the smallest relevant check:
 npm run typecheck
 npm run test:unit
 npm run build
-npx playwright test tests/browser/node-content.spec.ts
+npx playwright test tests/browser/compatibility.spec.ts
 ```
 
 Browser tests load `dist`, so rebuild after source changes. Before submitting
@@ -86,3 +86,25 @@ part of unrelated changes; releases are managed separately.
 For vulnerabilities, follow [SECURITY.md](SECURITY.md) instead of posting
 exploit details in public issues. Contributions are provided under the
 repository's [MIT license](LICENSE).
+
+## Compatibility and performance
+
+The [SDK workflow](.github/workflows/sdk.yml) tests React 18 and 19 in
+separate jobs and retains Playwright reports for seven days. Use a disposable
+checkout for the React 19 job because it updates the local manifest and lockfile.
+The default checkout uses React 18. To check both consumers against a single build,
+run `node tests/check-package.mjs` and `REACT_MAJOR=19 node tests/check-package.mjs`.
+Each installs the npm tarball in a temporary host with strict peer resolution.
+
+Run `SAMPLES=3 SIZES=100 npm run benchmark` for a smoke test. The full command
+`npm run benchmark` measures 30 samples after one warmup at each of 100, 500
+and 1,000 nodes. It writes raw millisecond timings and summaries to
+`benchmark-results.json`. Use `LAYOUT=layered SAMPLES=3 SIZES=1000 npm run benchmark` to run the opt-in layout.
+Run on an idle host and compare equivalent builds,
+browser versions, hardware, viewport and sample counts. Check for recorded
+errors before interpreting percentiles. Keep benchmarks outside blocking CI
+until repeated runs establish variance.
+
+If you use the SDK in a public project, an issue linking a runnable example,
+the React version and a typical graph size helps us verify integrations.
+Share only material you have permission to publish.

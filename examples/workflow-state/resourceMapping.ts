@@ -3,8 +3,8 @@ import {
   getNode,
   removeNode,
   setNodeProp,
-  type SqueedJson,
-} from "../../src/core/squeedEdits";
+  type FlowDocument,
+} from "../../src/core/document";
 import {
   applyStateEdits,
   type StateFormBinding,
@@ -30,8 +30,8 @@ interface ResourceSlot extends ReusableField {
 
 export interface MappedConfiguration {
   mapping: ResourceMapping;
-  state: SqueedJson;
-  view: SqueedJson;
+  state: FlowDocument;
+  view: FlowDocument;
   slots: ResourceSlot[];
   templateGraph?: TemplateGraph;
 }
@@ -108,7 +108,7 @@ export function validateResourceMapping(
   };
 }
 
-function resolveSlots(state: SqueedJson, slots: ResourceSlot[]) {
+function resolveSlots(state: FlowDocument, slots: ResourceSlot[]) {
   let next = state;
   for (const slot of slots) {
     const reference = getNode(state, slot.address);
@@ -130,7 +130,7 @@ function resolveSlots(state: SqueedJson, slots: ResourceSlot[]) {
   return next;
 }
 
-export function exportResourceState(document: MappedConfiguration): SqueedJson {
+export function exportResourceState(document: MappedConfiguration): FlowDocument {
   const state = resolveSlots(document.state, document.slots);
   if (!Object.hasOwn(state, registry)) return state;
   const next = { ...state };
@@ -140,8 +140,8 @@ export function exportResourceState(document: MappedConfiguration): SqueedJson {
 
 export function configureResources(
   input: {
-    state: SqueedJson;
-    view: SqueedJson;
+    state: FlowDocument;
+    view: FlowDocument;
     schema: FormSchema;
     bindings: Record<string, StateFormBinding>;
   },
@@ -327,7 +327,7 @@ export function resourceFormContext(
 export function projectResourceView(
   document: MappedConfiguration,
   preserveNodeViews = false,
-): SqueedJson {
+): FlowDocument {
   let view = document.view;
   for (const [id, resource] of Object.entries(
     document.state[registry] ?? {},
@@ -374,7 +374,7 @@ export function projectResourceView(
 
 export function changeMappedState(
   document: MappedConfiguration,
-  state: SqueedJson,
+  state: FlowDocument,
   address?: string,
 ): MappedConfiguration {
   const slot = document.slots.find(

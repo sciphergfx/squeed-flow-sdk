@@ -349,6 +349,8 @@ const NodeView = ({
   const formHandlers = {
     tabIndex: formAvailable ? 0 : undefined,
     "aria-haspopup": formAvailable ? ("dialog" as const) : undefined,
+    role: formAvailable ? ("group" as const) : undefined,
+    "aria-label": formAvailable ? (nodeData?.label || nodeData?.headerTitle || id) : undefined,
     "aria-expanded": formAvailable ? formOpen : undefined,
     onDoubleClickCapture: (event: React.MouseEvent<HTMLDivElement>) => {
       if (

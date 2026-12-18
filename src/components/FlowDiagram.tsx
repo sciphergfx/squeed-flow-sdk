@@ -112,7 +112,6 @@ export function FlowDiagram({
         {prepared && (
           <FlowDiagramContent
             {...(pending ? prepared : props)}
-            children={props.children}
             config={props.config}
             className={undefined}
             style={undefined}

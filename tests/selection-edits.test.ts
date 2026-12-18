@@ -6,7 +6,7 @@ import {
   getSelectionRoots,
   reparentNode,
 } from "../src/core/selectionEdits";
-import { bindSqueedCallbacks } from "../src/core/squeedBinding";
+import { bindDocumentCallbacks } from "../src/core/documentBinding";
 
 test("copy and duplicate include parent children and only internal edges", () => {
   const json = {
@@ -71,7 +71,7 @@ test("Parent drops use JSON binding and handled creation skips default insertion
   const json = { parent: { $view: "parent" }, child: { $label: "Child" } };
   let result: any;
   let creations = 0;
-  const callbacks = bindSqueedCallbacks(
+  const callbacks = bindDocumentCallbacks(
     json,
     [],
     {

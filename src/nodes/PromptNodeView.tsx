@@ -32,7 +32,7 @@ export function PromptNodeView(props: FlowDiagramNode) {
     budget && budget.limit > 0
       ? Math.min(100, Math.max(0, (budget.used / budget.limit) * 100))
       : undefined;
-  const controller = useRef<AbortController>();
+  const controller = useRef<AbortController | undefined>(undefined);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
   const [temperature, setTemperature] = useState(1);

@@ -189,18 +189,22 @@ export function FlowDiagramProvider({
     (node) =>
       dataValue.parentIds.has(node.data.id) ||
       node.data.config?.parentContainer ||
+      node.data.type === "text" ||
       node.data.type === "objectView" ||
       node.data.type === "arrayView" ||
       node.data.type === "grid" ||
       node.data.type === "prompt",
   );
-  const allNodesIconLabel =
+  const [collapseRequested, setCollapseRequested] = useState(false);
+  const allNodesIconLabel = collapseRequested || (
     !!iconLabelNodes.length &&
     iconLabelNodes.every((node) =>
       dataValue.parentIds.has(node.data.id) || node.data.config?.parentContainer
         ? !!node.data.config?.collapsed
-        : nodeViewModes[node.data.id] === "icon-label",
-    );
+        : (nodeViewModes[node.data.id] ??
+            (node.data.type === "arrayView" && node.data.config?.labelBelow
+              ? "icon-label" : "default")) === "icon-label",
+    ));
   const [localSpacing, setSpacing] = useState<NodeSpacing>("normal");
   const [localEdgeRadius, setEdgeRadius] = useState<number>();
   const requestedEdgeRadius = config.edgeRadius ?? localEdgeRadius;
@@ -521,6 +525,7 @@ export function FlowDiagramProvider({
     () => ({
       allNodesIconLabel,
       setAllNodesIconLabel: (enabled) => {
+        setCollapseRequested(enabled);
         if (!enabled) {
           // Expand every node, not only the ones driving the toggle state.
           for (const node of dataValue.nodeById.values())

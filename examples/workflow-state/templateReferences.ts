@@ -4,8 +4,8 @@ import {
   getNode,
   removeNode,
   setNodeProp,
-  type SqueedJson,
-} from "../../src/core/squeedEdits";
+  type FlowDocument,
+} from "../../src/core/document";
 import type { FlowDirection } from "../../src/types";
 import type { StateFormBinding } from "../../src/utils/formState";
 import { applyStateEdits } from "../../src/utils/formState";
@@ -30,8 +30,8 @@ export interface TemplateGraph {
 }
 
 export async function readTemplateUses(
-  state: SqueedJson,
-  view: SqueedJson,
+  state: FlowDocument,
+  view: FlowDocument,
   bindings: Record<string, StateFormBinding>,
   schema?: FormSchema,
 ): Promise<TemplateUse[]> {
@@ -142,7 +142,7 @@ export async function readTemplateUses(
 
 function sourceFor(
   use: TemplateUse,
-  state: SqueedJson,
+  state: FlowDocument,
   bindings: Record<string, StateFormBinding>,
 ) {
   const [root, stepId, ...parts] = use.path.split(".");
@@ -165,8 +165,8 @@ function sourceFor(
 }
 
 export function syncTemplateGraph(
-  view: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  state: FlowDocument,
   bindings: Record<string, StateFormBinding>,
   uses: TemplateUse[],
   direction: FlowDirection,
@@ -339,15 +339,15 @@ export function syncTemplateGraph(
 }
 
 export async function editTemplateConnections(
-  view: SqueedJson,
-  previousView: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  previousView: FlowDocument,
+  state: FlowDocument,
   bindings: Record<string, StateFormBinding>,
   graph: TemplateGraph,
   schema?: FormSchema,
 ) {
   const ts = await import("typescript");
-  const records = (document: SqueedJson) =>
+  const records = (document: FlowDocument) =>
     Object.entries(document).flatMap(([key, node]) =>
       (node && typeof node === "object" && Array.isArray(node.$connections)
         ? node.$connections

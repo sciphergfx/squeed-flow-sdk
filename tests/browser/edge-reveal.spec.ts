@@ -243,6 +243,8 @@ for (const direction of ["LR", "RL", "TB", "BT"] as const) {
 test("reveal preserves dashes, pauses, resumes and respects reduced motion", async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
   await ready(page, "custom=1");
   await expect(page.locator(".flow-sdk-edge-reveal")).toHaveCount(0);
   await page.evaluate(() => {
@@ -316,6 +318,7 @@ test("reveal preserves dashes, pauses, resumes and respects reduced motion", asy
   await page.evaluate(() =>
     window.__flowTest.configure({ edgeReveal: undefined }),
   );
+  expect(errors).toEqual([]);
   await expect(mask).toHaveCount(0);
   await expect(
     page.locator('.flow-sdk-edge[data-edge-id="dashed"] > path').first(),

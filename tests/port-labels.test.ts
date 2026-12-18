@@ -109,7 +109,7 @@ for (const [directory, names] of [
   ],
   [
     "workflow-state-2",
-    ["CastFilterConfig", "CastSortConfig", "CastDataConfig", "CastToolConfig"],
+    ["FilterConfig", "SortConfig", "DataConfig", "ToolConfig"],
   ],
 ] as const) {
   test(`${directory} labels every declared resource output`, async () => {

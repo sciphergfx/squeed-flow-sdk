@@ -8,9 +8,9 @@ import {
   type FlowDiagramEdge,
   type FlowDiagramNode,
   type FlowEngine,
-  type SqueedJson,
+  type FlowDocument,
 } from "@squeed/flow-sdk";
-import { createElement, StrictMode, useMemo, useState } from "react";
+import { version, createElement, StrictMode, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { arrangeNodesInGrid } from "../../../src/engine/nodeCollisions";
 import MinimalExample from "../../../examples/form-connection/MinimalExample";
@@ -74,13 +74,14 @@ const initialEdges: FlowDiagramEdge[] = [
 
 type Event = { name: string; value?: unknown };
 const control = {
+  version,
   createElement,
   arrangeNodesInGrid,
   engine: null as FlowEngine | null,
   events: [] as Event[],
-  document: initialDocument as SqueedJson,
-  formState: initialState as SqueedJson,
-  replaceDocument: (_document: SqueedJson) => {},
+  document: initialDocument as FlowDocument,
+  formState: initialState as FlowDocument,
+  replaceDocument: (_document: FlowDocument) => {},
   replaceForms: (_forms: StateForms | undefined) => {},
   configure: (_config: FlowDiagramConfig) => {},
   uploadFormFile: undefined as FlowDiagramCallbacks["uploadFormFile"],
@@ -118,10 +119,10 @@ function Fixture() {
   const raw = !["json", "basic-json", "connections", "state"].includes(
     query.get("graph") ?? "",
   );
-  const [formState, setFormState] = useState<SqueedJson>(() =>
+  const [formState, setFormState] = useState<FlowDocument>(() =>
     structuredClone(initialState),
   );
-  const [document, setDocument] = useState<SqueedJson>(() =>
+  const [document, setDocument] = useState<FlowDocument>(() =>
     structuredClone(
       independent
         ? stateView
@@ -143,6 +144,7 @@ function Fixture() {
   const [mounted, setMounted] = useState(true);
   const [config, setConfig] = useState<FlowDiagramConfig>({
     colorMode: "light",
+    ...(query.get("layout") === "layered" ? { layout: "layered" as const } : {}),
     edgeHandles: true,
     ...(query.has("consumerControls") ? {} : { isEdgeHandlesEnabled: false }),
     editable: true,

@@ -100,6 +100,7 @@ export interface CanvasProps {
   nodes: CanvasNode[];
   edges: CanvasEdge[];
   direction: "LR" | "RL" | "TB" | "BT";
+  layered?: boolean;
   nodeAlignment?: NodeAlignment;
   edgeMode?: EdgeMode;
   compactPropertyLayout?: boolean;
@@ -354,10 +355,10 @@ function Canvas(props: CanvasProps) {
   const resizeAnchor = useRef<{ id: string; position: Point } | null>(null);
   const hasLayoutRunRef = useRef(false);
   const [layoutRevision, setLayoutRevision] = useState(0);
-  const layoutTimerRef = useRef<ReturnType<typeof setTimeout>>();
-  const settleTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const layoutTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const animRef = useRef<(() => void) | null>(null);
-  const fillLayoutTarget = useRef<string>();
+  const fillLayoutTarget = useRef<string | undefined>(undefined);
   const pendingFitRef = useRef(false);
   const pendingLayoutAction = useRef<(() => void) | null>(null);
   const geometryFocus = useRef<
@@ -366,7 +367,7 @@ function Canvas(props: CanvasProps) {
   const focusedLayout = useRef<{
     focus: typeof geometryFocus.current;
     geometry: string;
-  }>();
+  } | undefined>(undefined);
   const previousSpacingFactor = useRef(spacingFactor);
   const compactLayout = compactPropertyLayout;
   const previousCompactLayout = useRef(compactLayout);
@@ -530,6 +531,7 @@ function Canvas(props: CanvasProps) {
             : LABEL_FONT_SIZE,
         rankDir: p.direction,
         compact,
+        layered: p.layered,
         nodeAlignment: p.nodeAlignment,
         rankSep: p.rankSep * connectionSpacing,
         edgeSep: p.edgeSep * connectionSpacing,
@@ -667,6 +669,7 @@ function Canvas(props: CanvasProps) {
     spacingFactor,
     compactSpacingScale,
     disableAnimations,
+    props.layered,
     props.nodeGridSpacing,
   ]);
 
@@ -1867,7 +1870,7 @@ function Canvas(props: CanvasProps) {
     const target = e.target as Element;
     if (
       target.closest(
-        'input, textarea, select, [contenteditable="true"], [data-flow-content-toggle]',
+        'input, textarea, select, [contenteditable="true"], [data-flow-content-toggle], [data-content-gallery], button[data-flow-fullscreen]',
       )
     )
       return;
@@ -2481,7 +2484,7 @@ function Canvas(props: CanvasProps) {
                     propertyMode={propertyMode}
                     customEdgeTypes={props.customEdgeTypes}
                     reveal={props.edgeReveal}
-                    onRevealComplete={edgeSequence.complete}
+                    onRevealComplete={props.edgeReveal?.revealNodes ? edgeSequence.complete : undefined}
                     source={s}
                     target={t}
                     sourceProperty={e.sourceProperty}

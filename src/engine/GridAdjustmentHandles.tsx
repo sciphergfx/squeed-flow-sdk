@@ -23,7 +23,7 @@ export function GridAdjustmentHandles({
     scale: number;
     divider: GridDivider;
     options: NodeGridOptions;
-  }>();
+  } | undefined>(undefined);
   return (
     <>
       {dividers.map((divider) => {

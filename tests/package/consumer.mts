@@ -14,7 +14,7 @@ import {
   type FlowDiagramProps,
   type FlowEdgeProperties,
   type NodeAlignment,
-  type SqueedConnection,
+  type FlowConnection,
 } from "@squeed/flow-sdk";
 
 type AssertFalse<Value extends false> = Value;
@@ -28,10 +28,10 @@ const properties: FlowEdgeProperties = {
   sourceProperty: "output",
   targetProperty: "input",
 };
-const connection: SqueedConnection = { target: "root.database", ...properties };
+const connection: FlowConnection = { target: "root.database", ...properties };
 const props: FlowDiagramProps = {
   json: addConnection(
-    { service: { output: "data" }, database: { input: "data" } },
+    { service: { $view: "object", output: "data" }, database: { input: "data" } },
     "root.service",
     connection,
   ),
@@ -128,3 +128,12 @@ if (
 )
   throw new Error("ESM workflow validation failed");
 console.log("ESM lazy TypeScript contract parsing passed");
+
+import { getNode as read, setNodeProp as edit } from "@squeed/flow-sdk/core";
+const original = { a: { $label: "before" } };
+if (read(edit(original, "root.a", "$label", "after"), "root.a").$label !== "after" ||
+    original.a.$label !== "before") throw new Error("Immutable core edit failed");
+
+import { layeredLayout } from "@squeed/flow-sdk/layout";
+if (layeredLayout([{ id: "a", width: 20, height: 30 }], [], { rankDir: "LR" })?.get("a")?.x !== 10)
+  throw new Error("ESM layered layout failed");

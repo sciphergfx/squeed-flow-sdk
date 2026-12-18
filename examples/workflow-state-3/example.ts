@@ -4,14 +4,14 @@ import {
   DIAGRAM_BINDINGS,
 } from "../workflow-state-2/configured";
 import type { DiagramDesign } from "../declarative/types";
-import type { SqueedJson } from "../../src/core/squeedEdits";
+import type { FlowDocument } from "../../src/core/document";
 
 export { DIAGRAM_SOURCE, DIAGRAM_BINDINGS };
 
 export function iconLabelView(
-  view: SqueedJson,
-  previous?: SqueedJson,
-): SqueedJson {
+  view: FlowDocument,
+  previous?: FlowDocument,
+): FlowDocument {
   const parentIds = new Set(
     Object.values(view).flatMap((node) =>
       typeof node?.$parent === "string" ? [node.$parent] : [],

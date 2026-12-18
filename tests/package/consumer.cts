@@ -29,7 +29,7 @@ const properties: sdk.FlowEdgeProperties = {
   sourceProperty: "output",
   targetProperty: "input",
 };
-const connection: sdk.SqueedConnection = {
+const connection: sdk.FlowConnection = {
   target: "root.database",
   ...properties,
 };
@@ -69,7 +69,7 @@ if (
   throw new Error("CommonJS styling and address helpers failed");
 const contentGraph = sdk.compileSqueed(
   sdk.setNodeProp(
-    sdk.setNodeProp({ node: {} }, "root.node", "$content", ""),
+    sdk.setNodeProp({ node: { $view: "object" } }, "root.node", "$content", ""),
     "root.node",
     "$isNodeAnimated",
     true,
@@ -103,3 +103,10 @@ void sdk
       throw new Error("CommonJS workflow validation failed");
     console.log("CommonJS lazy TypeScript contract parsing passed");
   });
+
+import core = require("@squeed/flow-sdk/core");
+if (core.getNode({ a: 1 }, "root.a") !== 1) throw new Error("CJS core lookup failed");
+
+import layout = require("@squeed/flow-sdk/layout");
+if (layout.layeredLayout([], [], { rankDir: "TB" })?.size !== 0)
+  throw new Error("CommonJS layered layout failed");

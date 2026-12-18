@@ -1,18 +1,18 @@
 import {
   getNode,
   updateNode,
-  type SqueedJson,
-} from "../../src/core/squeedEdits";
+  type FlowDocument,
+} from "../../src/core/document";
 import { conditionMatches, type FormSchema } from "../../src/core/forms";
 import type { StateForms } from "../../src/utils/formState";
 import type { MappedConfiguration } from "./resourceMapping";
 
 export function projectResourceInspection(
-  view: SqueedJson,
+  view: FlowDocument,
   document: MappedConfiguration,
   schema: FormSchema | undefined,
   bindings: StateForms["bindings"],
-): SqueedJson {
+): FlowDocument {
   let projected = view;
   const registry = getNode(document.state, "root.sdkResources");
   const addresses = new Set(document.slots.map((slot) => slot.nodeAddress));

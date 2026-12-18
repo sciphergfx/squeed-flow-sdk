@@ -1003,6 +1003,7 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
           nodes={canvasNodes}
           edges={canvasEdges}
           direction={layoutDirection}
+          layered={config.layout === "layered"}
           nodeAlignment={nodeAlignment}
           onContainerCollapse={(id) => {
             callbacks.onNodeCollapse?.(id, true);

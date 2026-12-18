@@ -1,6 +1,6 @@
-import { getNode, type SqueedJson } from "../../src/core/squeedEdits";
+import { getNode, type FlowDocument } from "../../src/core/document";
 import { applyStateEdits } from "../../src/utils/formState";
-import type { SqueedConnection } from "../../src/types";
+import type { FlowConnection } from "../../src/types";
 
 export interface WorkflowDependencyMapping {
   stepsAddress: string;
@@ -12,25 +12,25 @@ export interface WorkflowDependencyMapping {
 }
 
 export function reconcileWorkflowDependencies(
-  view: SqueedJson,
-  previousView: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  previousView: FlowDocument,
+  state: FlowDocument,
   mapping?: WorkflowDependencyMapping,
-): SqueedJson {
+): FlowDocument {
   if (!mapping) return state;
   const steps = getNode(state, mapping.stepsAddress);
   if (!steps || typeof steps !== "object") return state;
   const entries = Object.entries(steps);
   const idField = mapping.idField ?? "id";
   const dependencyField = mapping.dependencyField ?? "dependsOn";
-  const identity = (step: SqueedJson) => getNode(step, `root.${idField}`);
+  const identity = (step: FlowDocument) => getNode(step, `root.${idField}`);
   const stepIds = new Set(entries.map(([, step]) => identity(step)));
-  const incoming = (document: SqueedJson) => {
+  const incoming = (document: FlowDocument) => {
     const result = new Map<string, Set<string>>();
     for (const [address, sourceId] of Object.entries(mapping.nodes)) {
       const node = getNode(document, address);
       if (!node || !stepIds.has(sourceId)) continue;
-      const connections: SqueedConnection[] = [
+      const connections: FlowConnection[] = [
         ...(Array.isArray(node.$connections) ? node.$connections : []),
       ];
       if (typeof node.$target === "string")

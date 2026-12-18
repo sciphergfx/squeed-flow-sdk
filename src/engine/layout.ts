@@ -1,3 +1,4 @@
+import { layeredLayout } from "./layeredLayout";
 import dagre from "dagre";
 import type { NodeAlignment } from "../types";
 import { LABEL_MARGIN_X, measureEdgeLabel } from "./edgeLabel";
@@ -22,6 +23,7 @@ export interface LayoutEdgeInput {
 }
 
 export interface LayoutOptions {
+  layered?: boolean;
   edgeLabelFontSize?: number;
   rankDir: "LR" | "RL" | "TB" | "BT";
   compact?: boolean;
@@ -43,6 +45,10 @@ export function runDagreLayout(
   edges: LayoutEdgeInput[],
   opts: LayoutOptions,
 ): Map<string, Point> {
+  if (opts.layered) {
+    const positions = layeredLayout(nodes, edges, opts);
+    if (positions) return positions;
+  }
   const ids = new Set(nodes.map((n) => n.id));
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const parents = new Set<string>();

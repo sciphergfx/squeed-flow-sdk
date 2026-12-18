@@ -672,7 +672,7 @@ function Field({
   const [failure, setFailure] = useState("");
   const [retry, setRetry] = useState(0);
   const uploadInput = useRef<HTMLInputElement>(null);
-  const uploadController = useRef<AbortController>();
+  const uploadController = useRef<AbortController | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
   const [bindingOpen, setBindingOpen] = useState(false);
   const [bindingPreview, setBindingPreview] = useState("");

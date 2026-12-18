@@ -3,7 +3,7 @@ import {
   FlowDiagram,
   readFormSchema,
   type FormSchema,
-  type SqueedJson,
+  type FlowDocument,
 } from "@squeed/flow-sdk";
 import initialState from "./state.json";
 import initialView from "./minimal-view.json";
@@ -11,8 +11,8 @@ import bindings from "./bindings.json";
 import interfaceSource from "./interface.ts?raw";
 
 export default function MinimalExample() {
-  const [state, setState] = useState<SqueedJson>(initialState);
-  const [view, setView] = useState<SqueedJson>(initialView);
+  const [state, setState] = useState<FlowDocument>(initialState);
+  const [view, setView] = useState<FlowDocument>(initialView);
   const [schema, setSchema] = useState<FormSchema>();
   const [error, setError] = useState("");
 

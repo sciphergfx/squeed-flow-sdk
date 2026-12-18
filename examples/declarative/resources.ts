@@ -1,4 +1,4 @@
-import { getNode } from "../../src/core/squeedEdits";
+import { getNode } from "../../src/core/document";
 import type { createConfiguredDiagram } from "./adapter";
 import type { DiagramBindings, DiagramDesign } from "./types";
 

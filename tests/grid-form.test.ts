@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bindSqueedCallbacks } from "../src/core/squeedBinding";
+import { bindDocumentCallbacks } from "../src/core/documentBinding";
 
 test("Grid subtitle edits preserve identity, frame and connections", () => {
   const original = {
@@ -15,7 +15,7 @@ test("Grid subtitle edits preserve identity, frame and connections", () => {
   };
   let saved: any;
   let notified: unknown;
-  const callbacks = bindSqueedCallbacks(
+  const callbacks = bindDocumentCallbacks(
     original,
     [],
     {

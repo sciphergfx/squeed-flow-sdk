@@ -1,4 +1,4 @@
-import { getNode, type SqueedJson } from "../../src/core/squeedEdits";
+import { getNode, type FlowDocument } from "../../src/core/document";
 import {
   materializeStepConfigs,
   type ConfigCatalogState,
@@ -28,7 +28,7 @@ export {
 
 export function projectSharedExample(
   state: ConfigCatalogState,
-  view: SqueedJson = sharedView,
+  view: FlowDocument = sharedView,
 ) {
   const resolved = materializeStepConfigs(state);
   return {

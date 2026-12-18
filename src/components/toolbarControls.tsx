@@ -29,8 +29,9 @@ export function ToolbarTooltip({
   label: string;
   children: React.ReactElement;
 }) {
-  const trigger = cloneElement(children, {
-    title: children.props.title ?? label,
+  const child = children as React.ReactElement<{ title?: string }>;
+  const trigger = cloneElement(child, {
+    title: child.props.title ?? label,
   });
   if (!Tooltip.Root) {
     const LegacyTooltip = Tooltip as unknown as React.ComponentType<{

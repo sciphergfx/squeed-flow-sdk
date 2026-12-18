@@ -46,11 +46,10 @@ export const ObjectNodeView = (props) => {
   if (iconVisible) openedFromIcon.current = true;
   useCloseOnDeselect(
     props.data.id,
-    hasContent &&
-      !props.data.config?.parentContainer &&
-      actions.allNodesIconLabel &&
-      !iconVisible &&
-      openedFromIcon.current,
+    !props.data.config?.parentContainer && (
+      (props.data.config?.labelBelow && objVisible) ||
+      (hasContent && actions.allNodesIconLabel && !iconVisible && openedFromIcon.current)
+    ),
     () => actions.setNodeViewMode(props.data.id, "icon-label"),
   );
   const canShowNativeIcon =
@@ -83,7 +82,7 @@ export const ObjectNodeView = (props) => {
                     ? "PiFileHtml"
                     : props.data.config?.contentFormat === "jsx"
                       ? "PiFileJsx"
-                      : "https://squeed.co/squeed.svg"
+                      : "PiMarkdownLogo"
                   : "PiBracketsCurly"),
           },
         }}
@@ -109,8 +108,7 @@ export const ObjectNodeView = (props) => {
         onEditEnd,
       }) => {
         const colors = getColorVars(data, themeColor, colorMode);
-        // const headerTitle = data.label ?? data.headerTitle;
-        const headerTitle = data.label ?? "";
+        const headerTitle = data.label ?? data.headerTitle ?? (hasContent ? id.split(".").pop() : "");
         const hasConfig = Object.entries(data.description || {}).length > 0;
         const uniformKeyWidth = calculateUniformKeyWidth(data.description);
         const icon = props.data?.config?.icon;

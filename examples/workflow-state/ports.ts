@@ -3,10 +3,10 @@ import {
   getNode,
   setNodeProp,
   updateNode,
-  type SqueedJson,
-} from "../../src/core/squeedEdits";
+  type FlowDocument,
+} from "../../src/core/document";
 import type { ContractPort } from "../../src/core/workflowContract";
-import type { FlowDirection, SqueedConnection } from "../../src/types";
+import type { FlowDirection, FlowConnection } from "../../src/types";
 import {
   applyStateEdits,
   type StateFormBinding,
@@ -23,8 +23,8 @@ export const workflowNodeBindings: Record<string, StateFormBinding> = {
 };
 
 export function projectWorkflowView(
-  view: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  state: FlowDocument,
   schema: FormSchema | undefined,
   direction: FlowDirection | "C",
   nodeBindings = workflowNodeBindings,
@@ -81,7 +81,7 @@ function declaredPorts(
 }
 
 export function projectWorkflowPorts(
-  view: SqueedJson,
+  view: FlowDocument,
   schema: FormSchema | undefined,
   direction: FlowDirection | "C",
   nodeBindings = workflowNodeBindings,
@@ -162,14 +162,14 @@ function resourceAddressFor(
 }
 
 export function reconcileWorkflowConnections(
-  view: SqueedJson,
-  state: SqueedJson,
+  view: FlowDocument,
+  state: FlowDocument,
   schema?: FormSchema,
-  previousView?: SqueedJson,
+  previousView?: FlowDocument,
   nodeBindings = workflowNodeBindings,
 ) {
   if (!schema) return { view, state };
-  const identity = (source: string, connection: SqueedConnection) =>
+  const identity = (source: string, connection: FlowConnection) =>
     JSON.stringify([
       source,
       connection.target,
@@ -181,7 +181,7 @@ export function reconcileWorkflowConnections(
     return (
       (Array.isArray(node?.$connections)
         ? node.$connections
-        : []) as SqueedConnection[]
+        : []) as FlowConnection[]
     ).map((connection) => ({ source, connection }));
   });
   const saved = new Set(
@@ -191,7 +191,7 @@ export function reconcileWorkflowConnections(
   );
   const records: {
     source: string;
-    connection: SqueedConnection;
+    connection: FlowConnection;
     field?: string;
     resourceId?: string;
     multiple?: boolean;
@@ -200,7 +200,7 @@ export function reconcileWorkflowConnections(
     const node = getNode(view, source);
     for (const connection of (Array.isArray(node?.$connections)
       ? node.$connections
-      : []) as SqueedConnection[]) {
+      : []) as FlowConnection[]) {
       if (!getNode(view, connection.target)) continue;
       if (
         connection.sourceProperty === undefined &&
@@ -352,7 +352,7 @@ export function workflowResourceOptions(
   schema: FormSchema | undefined,
   nodeAddress: string,
   address: string,
-  state: SqueedJson,
+  state: FlowDocument,
   nodeBindings = workflowNodeBindings,
 ) {
   const binding = nodeBindings[nodeAddress];
