@@ -183,6 +183,7 @@ type Gesture =
       pointerId: number;
       start: Point;
       pan0: Point;
+      project: (event: Pick<PointerEvent, "clientX" | "clientY">) => Point;
       moved: boolean;
     }
   | { kind: "tap"; pointerId: number; start: Point; moved: boolean }
@@ -911,16 +912,17 @@ function Canvas(props: CanvasProps) {
   // ── viewport → DOM ──
   const applyTransform = () => {
     const { pan, zoom } = viewport;
+    const translate = `translate3d(${pan.x}px, ${pan.y}px, 0)`;
     if (nodesLayerRef.current)
-      nodesLayerRef.current.style.transform = `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`;
-    svgGroupRef.current?.setAttribute(
-      "transform",
-      `translate(${pan.x} ${pan.y}) scale(${zoom})`,
-    );
-    labelGroupRef.current?.setAttribute(
-      "transform",
-      `translate(${pan.x} ${pan.y}) scale(${zoom})`,
-    );
+      nodesLayerRef.current.style.transform = `${translate} scale(${zoom})`;
+    // Translate the SVG surfaces as layers. Only zoom changes SVG geometry.
+    const scale = `scale(${zoom})`;
+    for (const group of [svgGroupRef.current, labelGroupRef.current]) {
+      if (!group?.ownerSVGElement) continue;
+      group.ownerSVGElement.style.transform = translate;
+      if (group.getAttribute("transform") !== scale)
+        group.setAttribute("transform", scale);
+    }
   };
 
   useEffect(() => {
@@ -1634,12 +1636,17 @@ function Canvas(props: CanvasProps) {
     targetProperty?: string;
   } | null>(null);
 
-  const toRendered = (e: { clientX: number; clientY: number }): Point => {
-    const r = rootRef.current!.getBoundingClientRect();
-    return {
-      x: (e.clientX - r.left) * (rootRef.current!.clientWidth / r.width || 1),
-      y: (e.clientY - r.top) * (rootRef.current!.clientHeight / r.height || 1),
-    };
+  // A pan moves the layers inside the canvas. Snapshot the canvas bounds
+  // once so pointer samples never force layout after a transform write.
+  const canvasProjection = () => {
+    const root = rootRef.current!;
+    const r = root.getBoundingClientRect();
+    const sx = root.clientWidth / r.width || 1;
+    const sy = root.clientHeight / r.height || 1;
+    return (e: Pick<PointerEvent, "clientX" | "clientY">): Point => ({
+      x: (e.clientX - r.left) * sx,
+      y: (e.clientY - r.top) * sy,
+    });
   };
 
   const hitTestNode = (model: Point, exclude?: string): string | null => {
@@ -1875,7 +1882,8 @@ function Canvas(props: CanvasProps) {
     )
       return;
     const p = propsRef.current;
-    const rendered = toRendered(e);
+    const project = canvasProjection();
+    const rendered = project(e);
     if (e.pointerType === "touch") {
       touchesRef.current.set(e.pointerId, rendered);
       const pinch = measurePinch(touchesRef.current);
@@ -1896,19 +1904,23 @@ function Canvas(props: CanvasProps) {
       }
     }
     if (gestureRef.current) return;
+    const startPan = () => {
+      // Freeze the camera before capturing its origin, even when the user
+      // holds the pointer still while a focus animation is running.
+      geometryFocus.current = null;
+      viewport.cancelAnimation();
+      gestureRef.current = {
+        kind: "pan",
+        pointerId: e.pointerId,
+        start: rendered,
+        pan0: viewport.pan,
+        project,
+        moved: false,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    };
     if (propsRef.current.readOnly) {
-      // View permission: allow background panning (and pinch above); skip
-      // selection, drawing and grid interactions.
-      if (p.dragMode) {
-        gestureRef.current = {
-          kind: "pan",
-          pointerId: e.pointerId,
-          start: rendered,
-          pan0: viewport.pan,
-          moved: false,
-        };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }
+      if (p.dragMode) startPan();
       return;
     }
     const connectionsAllowed = !nodeGridRef.current || !!p.nodeGridConnections;
@@ -1982,13 +1994,8 @@ function Canvas(props: CanvasProps) {
         current: rendered,
       };
     } else if (p.dragMode) {
-      gestureRef.current = {
-        kind: "pan",
-        pointerId: e.pointerId,
-        start: rendered,
-        pan0: viewport.pan,
-        moved: false,
-      };
+      startPan();
+      return;
     } else {
       gestureRef.current = {
         kind: "tap",
@@ -2003,7 +2010,7 @@ function Canvas(props: CanvasProps) {
   const onPointerMove = (e: React.PointerEvent) => {
     const g = gestureRef.current;
     if (!g) return;
-    const rendered = toRendered(e);
+    const rendered = g.kind === "pan" ? g.project(e) : canvasProjection()(e);
     if (touchesRef.current.has(e.pointerId))
       touchesRef.current.set(e.pointerId, rendered);
     if (g.kind === "pinch") {
@@ -2132,6 +2139,7 @@ function Canvas(props: CanvasProps) {
               pointerId: remaining[0],
               start: remaining[1],
               pan0: viewport.pan,
+              project: canvasProjection(),
               moved: true,
             }
           : null;
@@ -2153,7 +2161,7 @@ function Canvas(props: CanvasProps) {
       case "grid": {
         setGridDrag(null);
         if (cancelled || !g.moved) break;
-        const rendered = toRendered(e);
+        const rendered = canvasProjection()(e);
         if (
           !e.shiftKey &&
           rendered.x >= 0 &&
@@ -2258,7 +2266,7 @@ function Canvas(props: CanvasProps) {
       case "draw": {
         setGhost(null);
         if (cancelled) break;
-        const rendered = toRendered(e);
+        const rendered = canvasProjection()(e);
         const model = viewport.renderedToModel(rendered);
         const row = hitTestProperty(model, g.reverse ? "source" : "target");
         const target = row?.nodeId ?? hitTestNode(model);
@@ -2735,10 +2743,7 @@ function Canvas(props: CanvasProps) {
         className="flow-sdk-svg flow-sdk-label-overlay"
         style={{ zIndex: 11, pointerEvents: "none" }}
       >
-        <g
-          ref={labelGroupRef}
-          transform={`translate(${viewport.pan.x} ${viewport.pan.y}) scale(${viewport.zoom})`}
-        >
+        <g ref={labelGroupRef}>
           <g
             ref={setLabelLayer}
             className="flow-sdk-labels"

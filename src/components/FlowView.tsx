@@ -532,7 +532,8 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
             const dy = accZoomDY;
             accZoomDY = 0;
 
-            let newZoom = zoom - (dy * 0.05) / 100;
+            // Equal wheel distances produce equal zoom ratios, even at fit scale.
+            let newZoom = zoom * Math.exp(-dy / 1000);
             newZoom = Math.max(
               cfg.minZoom ?? 0.01,
               Math.min(cfg.maxZoom ?? 1.5, newZoom),
@@ -552,16 +553,15 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
           panRafId = requestAnimationFrame(() => {
             panRafId = null;
             const pan = engine.pan();
-            const zoom = engine.zoom();
-            const panSpeed = 0.35;
+            // Pan is already in screen pixels, including at low zoom.
             const dx = accPanDX;
             const dy = accPanDY;
             accPanDX = 0;
             accPanDY = 0;
 
             engine.pan({
-              x: pan.x + (-dx * panSpeed) / zoom,
-              y: pan.y + (-dy * panSpeed) / zoom,
+              x: pan.x - dx,
+              y: pan.y - dy,
             });
           });
         }

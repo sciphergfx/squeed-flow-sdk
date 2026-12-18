@@ -103,7 +103,6 @@ export const ObjectNodeView = (props) => {
         isActive,
         isHovered,
         isEditing,
-        onSelect,
         onEditStart,
         onEditEnd,
       }) => {
@@ -202,7 +201,6 @@ export const ObjectNodeView = (props) => {
                       isActive,
                       isHovered,
                       isEditing,
-                      onSelect,
                       onEditStart,
                       onEditEnd,
                       props,

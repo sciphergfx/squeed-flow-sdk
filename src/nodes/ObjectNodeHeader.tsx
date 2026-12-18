@@ -21,7 +21,6 @@ export function ObjectNodeHeader({
   isActive,
   isHovered,
   isEditing,
-  onSelect,
   onEditStart,
   onEditEnd,
   props,
@@ -117,7 +116,6 @@ export function ObjectNodeHeader({
                   color={colors.hextextColor}
                   onClick={(event) => {
                     event.stopPropagation();
-                    if (!isActive) onSelect(event);
                     if (showIcon) showIcon();
                     else setObjVisible(!objVisible);
                     callbacks.onNodeViewToggle?.(id);
