@@ -1,6 +1,8 @@
 export interface RuntimeReference {
   path: string;
   label: string;
+  /** Number of items observed in the latest workflow run. */
+  arrayLength?: number;
 }
 
 export interface RuntimePart {

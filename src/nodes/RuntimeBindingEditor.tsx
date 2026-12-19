@@ -344,6 +344,19 @@ function ConditionRows({
   );
 }
 
+function RowDivider({ index }: { index: number }) {
+  if (!index) return null;
+  return (
+    <div
+      aria-hidden="true"
+      style={{ display: "flex", alignItems: "center", gap: 8, paddingBottom: 12, fontSize: 13, opacity: 0.6 }}
+    >
+      <span>{index + 1}</span>
+      <span style={{ flex: 1, height: 1, background: "color-mix(in srgb, currentColor 12%, transparent)" }} />
+    </div>
+  );
+}
+
 function Parts({
   parts,
   references,
@@ -376,13 +389,9 @@ function Parts({
             padding: 0,
             margin: 0,
             minWidth: 0,
-            borderTop:
-              index > 0
-                ? "1px solid color-mix(in srgb, currentColor 12%, transparent)"
-                : undefined,
-            paddingTop: index > 0 ? 12 : 0,
           }}
         >
+          <RowDivider index={index} />
           <Field>
             <div
               style={{
@@ -726,7 +735,14 @@ export function RuntimeBindingEditor({
       data-runtime-binding={label}
       aria-label={`Bind ${label}`}
       disabled={disabled}
-      style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
+      style={{
+        border: "1px dashed color-mix(in srgb, currentColor 30%, transparent)",
+        background: "color-mix(in srgb, currentColor 5%, transparent)",
+        borderRadius: 12,
+        margin: "0 0 12px",
+        padding: 12,
+        minWidth: 0,
+      }}
     >
       {draft && (
         <>
@@ -785,22 +801,7 @@ export function RuntimeBindingEditor({
                     paddingTop: index > 0 ? 12 : 0,
                   }}
                 >
-                  {index > 0 && (
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        paddingBottom: 12,
-                        fontSize: 13,
-                        opacity: 0.6,
-                      }}
-                    >
-                      <span>{index + 1}</span>
-                      <span style={{ flex: 1, height: 1, background: "color-mix(in srgb, currentColor 12%, transparent)" }} />
-                    </div>
-                  )}
+                  <RowDivider index={index} />
                   <Field>
                     <div
                       style={{

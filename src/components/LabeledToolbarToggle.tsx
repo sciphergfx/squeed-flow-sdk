@@ -1,3 +1,4 @@
+import { useSelectionFeedback } from "../hooks/useSelectionFeedback";
 import { Text } from "@chakra-ui/react";
 import type { ReactElement } from "react";
 import { PiArrowsInLineVertical } from "react-icons/pi";
@@ -26,7 +27,7 @@ export function CollapseAllToggle({
 export function LabeledToolbarToggle({
   label,
   icon,
-  checked,
+  checked: value,
   onChange,
   disabled,
   hideLabel = false,
@@ -41,6 +42,7 @@ export function LabeledToolbarToggle({
   helper?: string;
 }) {
   const { themeColor, readOnly } = useFlowDiagramContext();
+  const [checked, choose] = useSelectionFeedback(value, onChange);
   const { colorInactive } = useCustomColors();
   return (
     <ToolbarTooltip label={helper}>
@@ -70,7 +72,7 @@ export function LabeledToolbarToggle({
         gap={2}
         color={checked ? themeColor : colorInactive}
         disabled={disabled || readOnly}
-        onClick={() => onChange(!checked)}
+        onClick={() => choose(!checked)}
       />
     </ToolbarTooltip>
   );
