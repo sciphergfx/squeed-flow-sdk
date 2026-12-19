@@ -923,7 +923,7 @@ function Field({
   const [selection, choose] = useSelectionFeedback(
     value,
     (next) => latestCommit.current(next),
-    failure ? undefined : isEqual,
+    failure || control === "select" ? undefined : isEqual,
   );
   // A link made before the first run gains rows once its output is known.
   const selectedBinding = typeof selection === "string" && selection.includes("{{") && !!references?.length;
