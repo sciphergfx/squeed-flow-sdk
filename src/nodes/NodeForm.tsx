@@ -470,10 +470,12 @@ function InlineEntries({
       return raw;
     }
   };
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
   if (kind === "object") {
     const obj =
-      value && typeof value === "object" && !Array.isArray(value)
-        ? (value as Record<string, unknown>)
+      draft && typeof draft === "object" && !Array.isArray(draft)
+        ? (draft as Record<string, unknown>)
         : {};
     const nextKey = () => {
       let index = Object.keys(obj).length + 1;
@@ -571,7 +573,11 @@ function InlineEntries({
                 const next: Record<string, unknown> = {};
                 for (const [k, v] of Object.entries(obj))
                   next[k === key ? event.target.value : k] = v;
-                onChange(next);
+                setDraft(next);
+              }}
+              onBlur={() => onChange(draft)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
               }}
             />
             <input
@@ -581,8 +587,12 @@ function InlineEntries({
               value={typeof item === "string" ? item : JSON.stringify(item)}
               disabled={disabled}
               onChange={(event) =>
-                onChange({ ...obj, [key]: parse(event.target.value) })
+                setDraft({ ...obj, [key]: parse(event.target.value) })
               }
+              onBlur={() => onChange(draft)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
             />
             <button
               type="button"
@@ -611,7 +621,7 @@ function InlineEntries({
       </div>
     );
   }
-  const arr = Array.isArray(value) ? value : [];
+  const arr = Array.isArray(draft) ? draft : [];
   return (
     <div
       style={{
@@ -635,7 +645,12 @@ function InlineEntries({
             onChange={(event) => {
               const next = [...arr];
               next[index] = parse(event.target.value);
-              onChange(next);
+              setDraft(next);
+            }}
+            onBlur={() => onChange(draft)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey)
+                event.currentTarget.blur();
             }}
           />
           <button
@@ -1509,7 +1524,7 @@ function Field({
                 disabled={disabled}
                 label={label}
                 onRowsChange={choose}
-                onChange={selection === value ? commit : choose}
+                onChange={choose}
               />
             ) : property.type.kind === "object" ? (
               <InlineEntries
@@ -1519,7 +1534,7 @@ function Field({
                 disabled={disabled}
                 label={label}
                 onRowsChange={choose}
-                onChange={selection === value ? commit : choose}
+                onChange={choose}
               />
             ) : (
               <textarea
