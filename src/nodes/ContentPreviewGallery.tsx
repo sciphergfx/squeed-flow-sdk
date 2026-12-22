@@ -422,6 +422,7 @@ export function ContentPreviewGallery({ nodeId }: { nodeId: string }) {
             nodeId={active.data.id}
             content={active.data.config.content}
             format={active.data.config.contentFormat as ContentFormat}
+            autoHeight={active.data.config.contentFormat === "jsx"}
             color={colorText}
             previewControls={false}
           />

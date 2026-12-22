@@ -480,11 +480,13 @@ export function ContentPreview({
               {contentError}
             </pre>
           ) : JsxContent && components ? (
-            <JsxContent
-              components={components}
-              colorMode={colorMode}
-              fillHeight={!autoHeight || fullscreen}
-            />
+            <Box w="100%" display="flex" justifyContent="center">
+              <JsxContent
+                components={components}
+                colorMode={colorMode}
+                fillHeight={!autoHeight || fullscreen}
+              />
+            </Box>
           ) : !hasContent ? (
             placeholder && config.editable && !readOnly ? (
               <Box role="status" opacity={0.6} fontSize="14px" p={2}>
