@@ -850,8 +850,12 @@ function Field({
           }
         ).additionalProperties
       : undefined;
+  const fieldKey = address.split(".").pop()!;
   const toolList =
-    multiple && itemKind === "string" && dynamic && address.endsWith(".tools");
+    multiple &&
+    itemKind === "string" &&
+    dynamic &&
+    /tools?$/i.test(fieldKey);
   const nameOnly =
     (!!recordValue &&
       recordValue.kind === "object" &&
@@ -917,7 +921,6 @@ function Field({
     );
   };
 
-  const fieldKey = address.split(".").pop()!;
   const label = startCase(config.$label ?? FIELD_LABELS[fieldKey] ?? fieldKey);
   const urlField = /url$/i.test(fieldKey);
   const urlInvalid =

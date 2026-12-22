@@ -291,6 +291,8 @@ export function projectStructuredForms(
       const selectablePort =
         existingPort?.kind === "config" &&
         (fields[key]?.$options || formOptions(property.type));
+      const selectableOptions =
+        property.type.kind === "array" && !!fields[key]?.$options;
 
       const dynamic =
         property.type.kind === "json" ||
@@ -309,7 +311,8 @@ export function projectStructuredForms(
         ((!composite || inlineJson) &&
           type.kind !== "array" &&
           (!dynamic || scalar || inlineJson)) ||
-        selectablePort
+        selectablePort ||
+        selectableOptions
       ) {
         projected.properties[key] = {
           ...property,

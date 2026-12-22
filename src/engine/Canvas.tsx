@@ -1246,7 +1246,7 @@ function Canvas(props: CanvasProps) {
       geometryFocus.current = null;
       updateViewport(() => {
         const bounds = elementsBBox();
-        if (bounds) viewport.fit(bounds, padding, animate);
+        if (bounds) viewport.fit(bounds, padding, animate, positionsRef.current.size === 1 ? 0.6 : 1);
       });
     };
     return {
