@@ -245,7 +245,9 @@ const Fields = styled.div<{ $colorMode: "light" | "dark" }>`
     background: color-mix(in srgb, currentColor 12%, transparent);
   }
   & [data-form-pill="gray.500"][aria-pressed="true"] {
-    ${({ $colorMode }) => $colorMode === "light" && `
+    ${({ $colorMode }) =>
+      $colorMode === "light" &&
+      `
       color: color-mix(in srgb, var(--pill-accent) 45%, black);
       background: color-mix(in srgb, var(--pill-accent) 24%, transparent);
       box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
@@ -287,9 +289,14 @@ function ToolPicker({
   const dark = colorMode === "dark";
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const all = (options ?? []).map((option) => String(option.value));
+  const labels = new Map(
+    (options ?? []).map((option) => [String(option.value), option.label]),
+  );
+  const all = [...labels.keys()];
   const filtered = all.filter((value) =>
-    value.toLowerCase().includes(query.trim().toLowerCase()),
+    (value + " " + labels.get(value))
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
   );
   const close = () => {
     setOpen(false);
@@ -401,7 +408,9 @@ function ToolPicker({
                     : "transparent";
                 }}
               >
-                <span style={{ flex: 1, minWidth: 0 }}>{value}</span>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  {labels.get(value) ?? value}
+                </span>
                 <PiCheck
                   size={16}
                   aria-hidden="true"
@@ -616,7 +625,9 @@ function InlineEntries({
           size="sm"
           variant="ghost"
           disabled={disabled}
-          onClick={() => (onRowsChange ?? onChange)({ ...obj, [nextKey()]: "" })}
+          onClick={() =>
+            (onRowsChange ?? onChange)({ ...obj, [nextKey()]: "" })
+          }
         />
       </div>
     );
@@ -659,7 +670,9 @@ function InlineEntries({
             disabled={disabled}
             style={removeStyle}
             onClick={() =>
-              (onRowsChange ?? onChange)(arr.filter((_, position) => position !== index))
+              (onRowsChange ?? onChange)(
+                arr.filter((_, position) => position !== index),
+              )
             }
           >
             <PiTrash size={12} aria-hidden="true" />
@@ -669,7 +682,9 @@ function InlineEntries({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => (onRowsChange ?? onChange)([...arr, itemKind === "string" ? "" : {}])}
+        onClick={() =>
+          (onRowsChange ?? onChange)([...arr, itemKind === "string" ? "" : {}])
+        }
       >
         Add item
       </button>
@@ -747,15 +762,17 @@ function Field({
   ]);
   const latestData = useRef(data);
   latestData.current = data;
-  const optionKey = dynamic ? JSON.stringify([
-    address,
-    nodeId,
-    config.$options?.$dependsOn
-      ? config.$options.$dependsOn.map((dependency) =>
-          getNode(data, dependency),
-        )
-      : getNode(data, nodeAddress),
-  ]) : "";
+  const optionKey = dynamic
+    ? JSON.stringify([
+        address,
+        nodeId,
+        config.$options?.$dependsOn
+          ? config.$options.$dependsOn.map((dependency) =>
+              getNode(data, dependency),
+            )
+          : getNode(data, nodeAddress),
+      ])
+    : "";
   useEffect(() => {
     setDraft(formatted);
     setFailure("");
@@ -833,6 +850,8 @@ function Field({
           }
         ).additionalProperties
       : undefined;
+  const toolList =
+    multiple && itemKind === "string" && dynamic && address.endsWith(".tools");
   const nameOnly =
     (!!recordValue &&
       recordValue.kind === "object" &&
@@ -886,11 +905,14 @@ function Field({
     value.includes("{{");
   const arrayEntries = (token: string) => {
     if (!recordValue || nameOnly) return;
-    const source = references?.find((ref) => ref.arrayLength !== undefined && token === `{{${ref.path}}}`);
+    const source = references?.find(
+      (ref) => ref.arrayLength !== undefined && token === `{{${ref.path}}}`,
+    );
     if (!source?.arrayLength) return;
     return Object.fromEntries(
       Array.from({ length: source.arrayLength }, (_, i) => [
-        `entry${i + 1}`, `{{${source.path}.${i}}}`,
+        `entry${i + 1}`,
+        `{{${source.path}.${i}}}`,
       ]),
     );
   };
@@ -941,7 +963,10 @@ function Field({
     failure || control === "select" ? undefined : isEqual,
   );
   // A link made before the first run gains rows once its output is known.
-  const selectedBinding = typeof selection === "string" && selection.includes("{{") && !!references?.length;
+  const selectedBinding =
+    typeof selection === "string" &&
+    selection.includes("{{") &&
+    !!references?.length;
   const linkedEntries = selectedBinding ? arrayEntries(selection) : undefined;
   const commitDraft = () => {
     if (structured) {
@@ -973,7 +998,11 @@ function Field({
       return;
     }
     const urlError =
-      urlField && typeof next === "string" && next !== "" && !next.includes("{{") && !/^https:\/\//i.test(next)
+      urlField &&
+      typeof next === "string" &&
+      next !== "" &&
+      !next.includes("{{") &&
+      !/^https:\/\//i.test(next)
         ? "URL must start with https://"
         : "";
     if (urlError) {
@@ -1296,7 +1325,9 @@ function Field({
                     onClick={() =>
                       choose(
                         multiple && Array.isArray(selection)
-                          ? selection.filter((_, position) => position !== index)
+                          ? selection.filter(
+                              (_, position) => position !== index,
+                            )
                           : "",
                       )
                     }
@@ -1319,7 +1350,10 @@ function Field({
           </div>
           {uploading && <span role="status">Uploading...</span>}
         </div>
-      ) : selectedBinding && !linkedEntries && control !== "input" && control !== "textarea" ? (
+      ) : selectedBinding &&
+        !linkedEntries &&
+        control !== "input" &&
+        control !== "textarea" ? (
         <span
           data-runtime-bound=""
           style={{
@@ -1339,8 +1373,9 @@ function Field({
             labelCase="preserve"
             filterable
             value={String(
-              options?.findIndex((option) => Object.is(option.value, selection)) ??
-                -1,
+              options?.findIndex((option) =>
+                Object.is(option.value, selection),
+              ) ?? -1,
             )}
             onValueChange={(next) => {
               const option = options?.[Number(next)];
@@ -1375,16 +1410,28 @@ function Field({
           aria-describedby={props["aria-describedby"]}
           style={{ display: "flex", flexWrap: "wrap", gap: 8 }}
         >
-          {property.type.kind === "object" && nameOnly ? (
+          {toolList || (property.type.kind === "object" && nameOnly) ? (
             <InlineEntries
-              value={selection}
+              value={
+                toolList
+                  ? Object.fromEntries(
+                      (Array.isArray(selection) ? selection : []).map(
+                        (name) => [name, { name }],
+                      ),
+                    )
+                  : selection
+              }
               kind="object"
               nameOnly
               options={options}
               accent={accent}
               disabled={disabled}
               label={label}
-              onChange={choose}
+              onChange={
+                toolList
+                  ? (next) => choose(Object.keys(next as object))
+                  : choose
+              }
             />
           ) : pillsEmpty ? (
             multiple && itemKind === "string" ? (
@@ -1407,7 +1454,9 @@ function Field({
                         }
                         setCustomItem(false);
                         const option = options[Number(next)];
-                        const current = Array.isArray(selection) ? selection : [];
+                        const current = Array.isArray(selection)
+                          ? selection
+                          : [];
                         if (
                           option &&
                           !current.some((item) => item === option.value)
@@ -1487,7 +1536,9 @@ function Field({
                         event.preventDefault();
                         const next = newItem.trim();
                         if (!next) return;
-                        const current = Array.isArray(selection) ? selection : [];
+                        const current = Array.isArray(selection)
+                          ? selection
+                          : [];
                         if (current.some((item) => String(item) === next)) {
                           setNewItem("");
                           setCustomItem(false);
@@ -1504,7 +1555,9 @@ function Field({
                       onClick={() => {
                         const next = newItem.trim();
                         if (!next) return;
-                        const current = Array.isArray(selection) ? selection : [];
+                        const current = Array.isArray(selection)
+                          ? selection
+                          : [];
                         if (!current.some((item) => String(item) === next))
                           choose([...current, next]);
                         setNewItem("");
@@ -1583,11 +1636,16 @@ function Field({
                     }
                   >
                     {option.icon && (
-                      <span aria-hidden="true" style={{ display: "flex", flexShrink: 0 }}>
+                      <span
+                        aria-hidden="true"
+                        style={{ display: "flex", flexShrink: 0 }}
+                      >
                         <DynamicIcon name={option.icon} size={16} />
                       </span>
                     )}
-                    {/^[a-z][a-z ]*$/.test(option.label) ? startCase(option.label) : option.label}
+                    {/^[a-z][a-z ]*$/.test(option.label)
+                      ? startCase(option.label)
+                      : option.label}
                   </button>
                 );
               })}
@@ -1801,7 +1859,10 @@ function NodeFormFields({
   const scalar = structured?.containers.get(nodeAddress)?.scalar;
   const dictionary =
     containerType?.kind === "object" && !!containerType.additionalProperties;
-  if (!dictionary && (node === undefined || (typeof node !== "object" && !scalar)))
+  if (
+    !dictionary &&
+    (node === undefined || (typeof node !== "object" && !scalar))
+  )
     return (
       <Fields $colorMode={colorMode} role="alert">
         Bound form state is unavailable.
