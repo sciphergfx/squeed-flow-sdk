@@ -418,7 +418,7 @@ export function EditableContent({
                     }}
                   />
                 )}
-                {nodeId && !fullscreen && (
+                {nodeId && String(format) === "jsx" && !fullscreen && (
                   <ToolbarIconButton
                     aria-label="Edit element"
                     title="Edit element"

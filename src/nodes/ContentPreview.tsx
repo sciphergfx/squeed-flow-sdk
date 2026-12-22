@@ -423,7 +423,7 @@ export function ContentPreview({
                     }}
                   />
                 )}
-                {nodeId && !fullscreen && (
+                {nodeId && format === "jsx" && nodeById.get(nodeId)?.data.config?.typeView !== "media" && !fullscreen && (
                   <ToolbarIconButton
                     aria-label="Edit element"
                     title="Edit element"
