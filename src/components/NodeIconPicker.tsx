@@ -22,6 +22,7 @@ import {
   ToolbarCloseButton,
   ToolbarIconButton,
   ToolbarTooltip,
+  TooltipPortalContext,
 } from "./toolbarControls";
 
 export function NodeIconPicker({
@@ -197,6 +198,7 @@ export function NodeIconPicker({
         }}
       >
         {open && (
+          <TooltipPortalContext.Provider value={dialog}>
           <div style={{ display: "grid", gap: 8 }}>
             <div
               style={{
@@ -463,6 +465,7 @@ export function NodeIconPicker({
               </div>
             )}
           </div>
+          </TooltipPortalContext.Provider>
         )}
       </chakra.dialog>
     </>

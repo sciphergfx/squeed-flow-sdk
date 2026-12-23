@@ -4,8 +4,10 @@ import {
   Children,
   Fragment,
   cloneElement,
+  createContext,
   forwardRef,
   isValidElement,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -17,21 +19,32 @@ import {
 import { PiCaretUp, PiCheck, PiXLight } from "react-icons/pi";
 import { FiSearch } from "react-icons/fi";
 import { getInteractionSurface } from "../theme/interactionShadow";
+import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
 import { PanelDragHandle } from "./PanelDragHandle";
 import { useRecentToolbarAction } from "./RecentToolbarAction";
 
+export const TooltipPortalContext = createContext<
+  { current: HTMLElement | null } | undefined
+>(undefined);
+
 export function ToolbarTooltip({
   label,
   children,
+  interactive = false,
 }: {
-  label: string;
+  label: ReactNode;
   children: React.ReactElement;
+  interactive?: boolean;
 }) {
+  const portalContainer = useContext(TooltipPortalContext);
+  const { background, border, colorText } = useCustomColors();
   const child = children as React.ReactElement<{ title?: string }>;
   const trigger = cloneElement(child, {
-    title: child.props.title ?? label,
+    title:
+      child.props.title ??
+      (typeof label === "string" ? label : undefined),
   });
   if (!Tooltip.Root) {
     const LegacyTooltip = Tooltip as unknown as React.ComponentType<{
@@ -43,7 +56,7 @@ export function ToolbarTooltip({
     }>;
     return (
       <LegacyTooltip
-        label={label}
+        label={typeof label === "string" ? label : ""}
         placement="top"
         fontSize="xs"
         borderRadius="15px"
@@ -54,11 +67,24 @@ export function ToolbarTooltip({
   }
 
   return (
-    <Tooltip.Root positioning={{ placement: "top" }}>
+    <Tooltip.Root interactive={interactive} positioning={{ placement: "top" }}>
       <Tooltip.Trigger asChild>{trigger}</Tooltip.Trigger>
-      <Portal>
-        <Tooltip.Positioner>
-          <Tooltip.Content fontSize="xs" borderRadius="15px">
+      <Portal container={portalContainer}>
+        <Tooltip.Positioner zIndex={10000}>
+          <Tooltip.Content
+            style={{
+              background: getChakraColorHex(background),
+              color: getChakraColorHex(colorText),
+              border: `1px solid ${getChakraColorHex(border)}`,
+              borderRadius: 8,
+              boxShadow: "none",
+              fontFamily: "inherit",
+              fontSize: 12,
+              fontWeight: 400,
+              lineHeight: 1.4,
+              padding: "8px 10px",
+            }}
+          >
             {label}
           </Tooltip.Content>
         </Tooltip.Positioner>

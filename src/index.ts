@@ -58,6 +58,7 @@ export {
   ToolbarIconButton,
   ToolbarSelect,
   ToolbarTooltip,
+  TooltipPortalContext,
 } from "./components/toolbarControls";
 export { ToolbarScrollContainer } from "./components/ToolbarScrollContainer";
 export { default as TooltipIconButton } from "./components/TooltipIconButton";

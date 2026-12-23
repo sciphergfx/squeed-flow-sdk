@@ -19,6 +19,7 @@ import {
   PiCheck,
   PiCopy,
   PiFile,
+  PiInfo,
   PiLink,
   PiPaperclip,
   PiPlus,
@@ -30,6 +31,7 @@ import { NodeFormPopover } from "../components/NodeFormPopover";
 import {
   ToolbarIconButton,
   ToolbarSelect,
+  ToolbarTooltip,
 } from "../components/toolbarControls";
 import { getNode, type FlowDocument } from "../core/document";
 import {
@@ -486,13 +488,6 @@ function InlineEntries({
       draft && typeof draft === "object" && !Array.isArray(draft)
         ? (draft as Record<string, unknown>)
         : {};
-    const nextKey = () => {
-      let index = Object.keys(obj).length + 1;
-      let key = `entry${index}`;
-      while (Object.prototype.hasOwnProperty.call(obj, key))
-        key = `entry${++index}`;
-      return key;
-    };
     // Values that are just a redundant `{ name }` (e.g. a tool registry keyed
     // by tool name) are edited as a simple list of names — chips plus an add
     // input that suggests known tools.
@@ -624,10 +619,10 @@ function InlineEntries({
           icon={<PiPlus size={18} />}
           size="sm"
           variant="ghost"
-          disabled={disabled}
-          onClick={() =>
-            (onRowsChange ?? onChange)({ ...obj, [nextKey()]: "" })
+          disabled={
+            disabled || Object.prototype.hasOwnProperty.call(obj, "")
           }
+          onClick={() => (onRowsChange ?? onChange)({ ...obj, "": "" })}
         />
       </div>
     );
@@ -1147,11 +1142,59 @@ function Field({
           alignItems: "center",
         }}
       >
-        <label htmlFor={id}>
+        <label htmlFor={id} style={{ flex: 1, minWidth: 0 }}>
           {label}
           {required ? " *" : ""}
+          {config.$hint && (
+            <span
+              style={{
+                display: "block",
+                fontSize: 12,
+                opacity: 0.6,
+                fontWeight: 400,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {config.$hint}
+            </span>
+          )}
         </label>
-        <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
+          {config.$hint && (
+            <ToolbarTooltip
+              interactive
+              label={
+                <>
+                  {config.$hint}
+                  <a
+                    href="https://docs.squeed.co/guide/workflows"
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      display: "block",
+                      marginTop: 4,
+                      fontWeight: 600,
+                      textDecoration: "underline",
+                      color: "inherit",
+                    }}
+                  >
+                    Learn more
+                  </a>
+                </>
+              }
+            >
+              <ToolbarIconButton
+                aria-label={`About ${label}`}
+                title=""
+                icon={<PiInfo size={14} />}
+                size="xs"
+                variant="ghost"
+                rememberAction={false}
+              />
+            </ToolbarTooltip>
+          )}
           {contentUpload && control !== "upload" && (
             <ToolbarIconButton
               aria-label={`Upload ${label}`}

@@ -30,6 +30,7 @@ export type FormCondition = { $address: string } & (
 );
 export interface FormFieldConfig {
   $label?: string;
+  $hint?: string;
   $section?: string;
   $control?: "input" | "textarea" | "select" | "pills" | "checkbox" | "upload";
   $upload?: { accept?: string; maxSizeBytes?: number };

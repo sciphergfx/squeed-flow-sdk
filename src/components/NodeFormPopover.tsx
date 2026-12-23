@@ -15,7 +15,7 @@ import { getInteractionSurface } from "../theme/interactionShadow";
 import { useCustomColors } from "../theme/useCustomColors";
 import { resolveStateForm } from "../utils/formState";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
-import { ToolbarCloseButton, ToolbarIconButton } from "./toolbarControls";
+import { ToolbarCloseButton, ToolbarIconButton, TooltipPortalContext } from "./toolbarControls";
 import {
   PiArrowLeft,
   PiArrowsInLineVertical,
@@ -206,6 +206,7 @@ export function NodeFormPopover({
             }}
           >
             {open && (
+              <TooltipPortalContext.Provider value={dialog}>
               <>
                 <div
                   style={{
@@ -292,6 +293,7 @@ export function NodeFormPopover({
                   />
                 </div>
               </>
+              </TooltipPortalContext.Provider>
             )}
           </FormDialog>,
           document.body,
