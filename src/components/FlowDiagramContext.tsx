@@ -480,6 +480,9 @@ export function FlowDiagramProvider({
         get bottomBarExtra() {
           return configRef.current.bottomBarExtra;
         },
+        get bottomBarBeforeDirection() {
+          return configRef.current.bottomBarBeforeDirection;
+        },
         get selectionToolbar() {
           return configRef.current.selectionToolbar;
         },
@@ -648,6 +651,7 @@ export function FlowDiagramProvider({
       config.customEdgeTypes,
       config.selectionToolbar,
       config.bottomBarExtra,
+      config.bottomBarBeforeDirection,
       config.bottomBarCollapsed,
       config.bottomBarNavigation,
       config.bottomBarCollision,

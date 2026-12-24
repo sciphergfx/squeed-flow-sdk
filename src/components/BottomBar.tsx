@@ -817,7 +817,9 @@ const BottomBar = ({
 
           {/* Direction picker */}
           {!selectionActive && (
-            <Box position="relative" ml="auto" flexShrink={0}>
+            <HStack ml="auto" gap={2} flexShrink={0} align="center">
+              {config.bottomBarBeforeDirection}
+              <Box position="relative" flexShrink={0}>
               <Box
                 data-flow-direction-control=""
                 bg={background}
@@ -934,7 +936,8 @@ const BottomBar = ({
                   </Box>
                 </Box>
               )}
-            </Box>
+              </Box>
+            </HStack>
           )}
         </Flex>
       </Box>

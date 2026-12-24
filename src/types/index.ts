@@ -226,6 +226,7 @@ export interface BottomBarRenderProps {
 /** Configuration for the flow diagram appearance and behavior */
 export interface FlowDiagramConfig {
   bottomBarExtra?: React.ReactNode;
+  bottomBarBeforeDirection?: React.ReactNode;
   bottomBarCollapsed?: boolean;
   bottomBarNavigation?: boolean;
   bottomBarCollision?: boolean;
