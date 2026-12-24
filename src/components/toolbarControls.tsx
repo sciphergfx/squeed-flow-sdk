@@ -22,6 +22,8 @@ import { getInteractionSurface } from "../theme/interactionShadow";
 import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
+import DynamicIcon from "../utils/DynamicIcon";
+import { isIconImage } from "../utils/iconSources";
 import { PanelDragHandle } from "./PanelDragHandle";
 import { useRecentToolbarAction } from "./RecentToolbarAction";
 
@@ -225,6 +227,7 @@ export function ToolbarSelect({
         description?: string;
         badge?: string;
         group?: string;
+        icon?: string;
       };
       return {
         value: String(props.value),
@@ -236,6 +239,7 @@ export function ToolbarSelect({
         badge: props.badge,
         disabled: props.disabled,
         group: props.group,
+        icon: props.icon,
       };
     });
   // Dividers only make sense for rich (title + subtitle) lists such as
@@ -423,7 +427,7 @@ export function ToolbarSelect({
         m={0}
         p={2}
         minW="180px"
-        maxW="calc(100vw - 24px)"
+        maxW="min(360px, calc(100vw - 24px))"
         gridTemplateColumns={
           footer && popupContent ? "minmax(0, 1fr)" : undefined
         }
@@ -579,6 +583,7 @@ export function ToolbarSelect({
                     textAlign="left"
                     bg="transparent"
                     color={colorText}
+                    title={option.description}
                     _hover={{ bg: dark ? "whiteAlpha.100" : "blackAlpha.50" }}
                     _focusVisible={{
                       bg: dark ? "whiteAlpha.100" : "blackAlpha.50",
@@ -597,6 +602,18 @@ export function ToolbarSelect({
                       onValueChange(option.value);
                     }}
                   >
+                    {option.icon && (
+                      <span
+                        aria-hidden="true"
+                        style={{ display: "flex", flexShrink: 0 }}
+                      >
+                        <DynamicIcon
+                          name={option.icon}
+                          size={isIconImage(option.icon) ? 32 : 18}
+                          style={{ objectFit: "cover", borderRadius: "50%" }}
+                        />
+                      </span>
+                    )}
                     <span
                       style={{
                         flex: 1,
@@ -636,8 +653,10 @@ export function ToolbarSelect({
                       {option.description && (
                         <span
                           style={{
+                            display: "block",
+                            maxWidth: "100%",
+                            minWidth: 0,
                             opacity: 0.55,
-                            fontFamily: "monospace",
                             fontSize: 11,
                             overflow: "hidden",
                             textOverflow: "ellipsis",

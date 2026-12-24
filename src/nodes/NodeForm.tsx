@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import {
   PiArrowCounterClockwise,
@@ -51,8 +52,8 @@ import { getChakraColorHex } from "../theme/colorUtils";
 import { useCustomColors } from "../theme/useCustomColors";
 import type { FlowDiagramCallbacks } from "../types";
 import DynamicIcon from "../utils/DynamicIcon";
-import { resolveStateForm, type StateForms } from "../utils/formState";
 import { isIconImage } from "../utils/iconSources";
+import { resolveStateForm, type StateForms } from "../utils/formState";
 import {
   projectStructuredForms,
   type StructuredForms,
@@ -280,12 +281,14 @@ function ToolPicker({
   disabled,
   label,
   selected,
+  excludeSelected = false,
 }: {
   options?: FormOption[];
   onPick: (value: string) => void;
   disabled: boolean;
   label: string;
   selected?: string[];
+  excludeSelected?: boolean;
 }) {
   const { colorMode } = useFlowDiagramContext();
   const dark = colorMode === "dark";
@@ -294,12 +297,24 @@ function ToolPicker({
   const labels = new Map(
     (options ?? []).map((option) => [String(option.value), option.label]),
   );
-  const all = [...labels.keys()];
-  const filtered = all.filter((value) =>
-    (value + " " + labels.get(value))
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
+  const descriptions = new Map(
+    (options ?? []).flatMap((option) =>
+      option.description ? [[String(option.value), option.description] as const] : [],
+    ),
   );
+  const icons = new Map(
+    (options ?? []).flatMap((option) =>
+      option.icon ? [[String(option.value), option.icon] as const] : [],
+    ),
+  );
+  const all = [...labels.keys()];
+  const filtered = all
+    .filter((value) => !excludeSelected || !(selected ?? []).includes(value))
+    .filter((value) =>
+      (value + " " + labels.get(value) + " " + (descriptions.get(value) ?? ""))
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    );
   const close = () => {
     setOpen(false);
     setQuery("");
@@ -328,7 +343,7 @@ function ToolPicker({
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        + Add tool
+        + Add {label.toLowerCase()}
       </button>
       <NodeFormPopover
         active
@@ -338,10 +353,12 @@ function ToolPicker({
         onClose={close}
         onBack={close}
         height={440}
+        width={360}
+        maxWidth={360}
         filter={
           <input
             aria-label={`Search ${label}`}
-            placeholder="Search tools..."
+            placeholder={`Search ${label.toLowerCase()}...`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             style={{
@@ -369,6 +386,8 @@ function ToolPicker({
             flexDirection: "column",
             gap: 2,
             width: "100%",
+            minWidth: 0,
+            maxWidth: "100%",
           }}
         >
           {filtered.map((value) => {
@@ -397,7 +416,10 @@ function ToolPicker({
                   cursor: "pointer",
                   fontSize: 15,
                   fontWeight: isSelected ? 700 : 400,
+                  minWidth: 0,
+                  maxWidth: "100%",
                 }}
+                title={descriptions.get(value)}
                 onMouseEnter={(event) => {
                   if (isSelected) return;
                   event.currentTarget.style.background = dark
@@ -410,8 +432,33 @@ function ToolPicker({
                     : "transparent";
                 }}
               >
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  {labels.get(value) ?? value}
+                {icons.get(value) && (
+                  <span aria-hidden="true" style={{ display: "flex", flexShrink: 0 }}>
+                    <DynamicIcon
+                      name={icons.get(value)!}
+                      size={isIconImage(icons.get(value)!) ? 32 : 18}
+                      style={{ objectFit: "cover", borderRadius: "50%" }}
+                    />
+                  </span>
+                )}
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span>{labels.get(value) ?? value}</span>
+                  {descriptions.get(value) && (
+                    <span
+                      style={{
+                        display: "block",
+                        maxWidth: "100%",
+                        minWidth: 0,
+                        fontSize: 12,
+                        opacity: 0.65,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {descriptions.get(value)}
+                    </span>
+                  )}
                 </span>
                 <PiCheck
                   size={16}
@@ -426,7 +473,7 @@ function ToolPicker({
           })}
           {filtered.length === 0 && (
             <span style={{ opacity: 0.55, fontSize: 13, padding: "8px 14px" }}>
-              No tools match “{query}”
+              No {label.toLowerCase()} match “{query}”
             </span>
           )}
         </div>
@@ -1442,6 +1489,7 @@ function Field({
                 {...(option.description
                   ? { description: option.description }
                   : {})}
+                {...(option.icon ? { icon: option.icon } : {})}
               >
                 {startCase(option.label) || option.label}
               </option>
@@ -1644,12 +1692,96 @@ function Field({
                 onBlur={commitDraft}
               />
             )
+          ) : multiple ? (
+            <>
+              {Array.isArray(selection) &&
+                selection.map((item, index) => {
+                  const option = options?.find((entry) =>
+                    Object.is(entry.value, item),
+                  );
+                  const optionLabel = option?.label ?? String(item);
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      disabled={disabled || loading}
+                      data-form-pill={themeColor}
+                      aria-pressed={true}
+                      title={optionLabel}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "8px 16px",
+                        borderRadius: 24,
+                        border: 0,
+                        maxWidth: "100%",
+                        minWidth: 0,
+                        overflow: "hidden",
+                        boxSizing: "border-box",
+                        ["--pill-accent" as string]: accent,
+                      }}
+                      onClick={() =>
+                        choose(
+                          (selection as unknown[]).filter(
+                            (_, position) => position !== index,
+                          ),
+                        )
+                      }
+                    >
+                      {option?.icon && (
+                        <span
+                          aria-hidden="true"
+                          style={{ display: "flex", flexShrink: 0 }}
+                        >
+                          <DynamicIcon
+                            name={option.icon}
+                            size={isIconImage(option.icon) ? 20 : 16}
+                            style={{ objectFit: "cover", borderRadius: "50%" }}
+                          />
+                        </span>
+                      )}
+                      <span
+                        style={{
+                          minWidth: 0,
+                          flex: 1,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {/^[a-z][a-z ]*$/.test(optionLabel)
+                          ? startCase(optionLabel)
+                          : optionLabel}
+                      </span>
+                      <PiTrash size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+                    </button>
+                  );
+                })}
+              {loading ? (
+                <span role="status">Loading...</span>
+              ) : (
+                <ToolPicker
+                  options={options}
+                  onPick={(value) =>
+                    choose([
+                      ...(Array.isArray(selection) ? selection : []),
+                      value,
+                    ])
+                  }
+                  disabled={disabled}
+                  label={startCase(label)}
+                  selected={
+                    Array.isArray(selection) ? selection.map(String) : []
+                  }
+                  excludeSelected
+                />
+              )}
+            </>
           ) : (
             <>
               {options?.map((option, index) => {
-                const selected = multiple
-                  ? Array.isArray(selection) && selection.includes(option.value)
-                  : Object.is(selection, option.value);
+                const selected = Object.is(selection, option.value);
                 return (
                   <button
                     key={index}
@@ -1666,27 +1798,18 @@ function Field({
                       border: 0,
                       ["--pill-accent" as string]: accent,
                     }}
-                    onClick={() =>
-                      choose(
-                        multiple
-                          ? selected
-                            ? (selection as unknown[]).filter(
-                                (item) => item !== option.value,
-                              )
-                            : [
-                                ...(Array.isArray(selection) ? selection : []),
-                                option.value,
-                              ]
-                          : option.value,
-                      )
-                    }
+                    onClick={() => choose(option.value)}
                   >
                     {option.icon && (
                       <span
                         aria-hidden="true"
                         style={{ display: "flex", flexShrink: 0 }}
                       >
-                        <DynamicIcon name={option.icon} size={16} />
+                        <DynamicIcon
+                          name={option.icon}
+                          size={isIconImage(option.icon) ? 20 : 16}
+                          style={{ objectFit: "cover", borderRadius: "50%" }}
+                        />
                       </span>
                     )}
                     {/^[a-z][a-z ]*$/.test(option.label)
@@ -1779,18 +1902,30 @@ function Field({
 export function NodeForm({
   nodeAddress,
   structured = false,
+  fieldAfter,
 }: {
   nodeAddress: string;
   structured?: boolean;
+  fieldAfter?: (field: string) => ReactNode;
 }) {
   return structured ? (
-    <StructuredNodeForm key={nodeAddress} nodeAddress={nodeAddress} />
+    <StructuredNodeForm
+      key={nodeAddress}
+      nodeAddress={nodeAddress}
+      fieldAfter={fieldAfter}
+    />
   ) : (
-    <NodeFormFields nodeAddress={nodeAddress} />
+    <NodeFormFields nodeAddress={nodeAddress} fieldAfter={fieldAfter} />
   );
 }
 
-function StructuredNodeForm({ nodeAddress }: { nodeAddress: string }) {
+function StructuredNodeForm({
+  nodeAddress,
+  fieldAfter,
+}: {
+  nodeAddress: string;
+  fieldAfter?: (field: string) => ReactNode;
+}) {
   const context = useContext(FormDocumentContext);
   const [path, setPath] = useState<string[]>([]);
   const sourceSchema = context.structured?.sourceSchema ?? context.schema;
@@ -1801,7 +1936,10 @@ function StructuredNodeForm({ nodeAddress }: { nodeAddress: string }) {
       { data: { id: nodeAddress, type: "objectView" } },
     ]);
   }, [context.data, sourceBindings, sourceSchema, nodeAddress]);
-  if (!projection) return <NodeFormFields nodeAddress={nodeAddress} />;
+  if (!projection)
+    return (
+      <NodeFormFields nodeAddress={nodeAddress} fieldAfter={fieldAfter} />
+    );
   const invalid = path.findIndex(
     (address) => !projection.containers.has(address),
   );
@@ -1847,6 +1985,7 @@ function StructuredNodeForm({ nodeAddress }: { nodeAddress: string }) {
       <NodeFormFields
         key={current}
         nodeAddress={current}
+        fieldAfter={fieldAfter}
         onOpen={(address) => setPath([...currentPath, address])}
       />
     </FormDocumentContext.Provider>
@@ -1856,9 +1995,11 @@ function StructuredNodeForm({ nodeAddress }: { nodeAddress: string }) {
 function NodeFormFields({
   nodeAddress,
   onOpen,
+  fieldAfter,
 }: {
   nodeAddress: string;
   onOpen?: (nodeAddress: string) => void;
+  fieldAfter?: (field: string) => ReactNode;
 }) {
   const {
     data,
@@ -1997,6 +2138,7 @@ function NodeFormFields({
           !(editable ?? !!callbacks.onJsonChange)
         }
       />
+      {fieldAfter?.(key)}
     </Fragment>
   );
   return (

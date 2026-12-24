@@ -27,6 +27,7 @@ export interface FormOption {
 export type FormCondition = { $address: string } & (
   | { $equals: FormValue }
   | { $in: FormValue[] }
+  | { $notIn: FormValue[] }
 );
 export interface FormFieldConfig {
   $label?: string;
@@ -177,16 +178,21 @@ export async function readFormSchema(
   );
 }
 
+function conditionIncludes(actual: unknown, expected: FormValue[]) {
+  return Array.isArray(actual)
+    ? actual.some((value) => expected.includes(value as FormValue))
+    : expected.includes(actual as FormValue);
+}
+
 export function conditionMatches(
   condition: FormCondition | undefined,
   data: FlowDocument,
 ): boolean {
-  return (
-    !condition ||
-    ("$in" in condition
-      ? condition.$in.includes(getNode(data, condition.$address))
-      : getNode(data, condition.$address) === condition.$equals)
-  );
+  if (!condition) return true;
+  const actual = getNode(data, condition.$address);
+  if ("$in" in condition) return conditionIncludes(actual, condition.$in);
+  if ("$notIn" in condition) return !conditionIncludes(actual, condition.$notIn);
+  return actual === condition.$equals || (condition.$equals === "" && (actual === undefined || actual === null));
 }
 
 export function formOptions(type: ContractType): FormOption[] | undefined {

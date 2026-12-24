@@ -108,6 +108,7 @@ export function NodeFormPopover({
   filter,
   height,
   width,
+  maxWidth,
 }: {
   nodeAddress: string;
   active: boolean;
@@ -119,6 +120,7 @@ export function NodeFormPopover({
   filter?: ReactNode;
   height?: number;
   width?: number;
+  maxWidth?: number;
 }) {
   const { background, border, colorText } = useCustomColors();
   const { colorMode, config } = useFlowDiagramContext();
@@ -194,7 +196,7 @@ export function NodeFormPopover({
                 ? "min(560px, calc(100vw - 40px))"
                 : (width ?? "var(--top-toolbar-width, 360px)"),
               boxSizing: "border-box",
-              maxWidth: "calc(100vw - 40px)",
+              maxWidth: maxWidth ? `${maxWidth}px` : "calc(100vw - 40px)",
               maxHeight: "calc(100dvh - 114px)",
               height: expanded ? "min(560px, calc(100dvh - 114px))" : height,
               overflow: "hidden",
