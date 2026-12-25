@@ -12,7 +12,7 @@ import {
   PiEraser,
   PiFastForward,
   PiFileSvg,
-  PiGridFour,
+  // PiGridFour,
   PiLineSegment,
   PiLineSegments,
   PiLineVerticalThin,
@@ -576,7 +576,7 @@ export function NodeTools({
         view: "object",
         icon: PiBracketsCurly,
       },
-      { value: "grid", label: "Grid", view: "grid", icon: PiGridFour },
+      // { value: "grid", label: "Grid", view: "grid", icon: PiGridFour },
       { value: "parent", label: "Parent", view: "parent", icon: PiStack },
       { value: "media", label: "Media", view: "media", icon: PiFileSvg },
       {

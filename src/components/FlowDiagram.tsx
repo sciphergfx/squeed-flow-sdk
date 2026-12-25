@@ -226,7 +226,9 @@ function FlowDiagramContent({
           ? requestedView
           : undefined;
       const labelBelow = typeView
-        ? typeView === "icon-label" || typeView === "media"
+        ? typeView === "icon-label" ||
+          typeView === "media" ||
+          (typeView === "parent" && !!node.data.config?.labelBelow)
         : node.data.config?.labelBelow;
       const renderedType =
         typeView === "media" || typeView === "content" || typeView === "object"

@@ -195,6 +195,8 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
       const data = nodeById.get(id)?.data;
       const s = resolveParentStyle(data?.viewProps);
       const fill = getChakraColorHex(s.bgColor);
+      const subtitleLines =
+        (data?.config?.edited ? 1 : 0) + (typeof data?.config?.subtitle === "string" && data.config.subtitle ? 1 : 0);
       return {
         animated: !!data?.isNodeAnimated && !isPerformanceMode,
         animationVariant: data?.nodeAnimationVariant,
@@ -223,7 +225,7 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
         labelBg:
           blendHexColors(getColorHex("dark"), fill, s.bgOpacity) ??
           getColorHex("dark"),
-        padding: s.padding ?? PARENT_DEFAULTS.padding,
+        padding: (s.padding ?? PARENT_DEFAULTS.padding) + subtitleLines * 150,
       };
     },
     [
@@ -357,8 +359,7 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
     return nodes
       .filter((n) => n.data?.id)
       .map((node) => {
-        const isParentContainer =
-          parentIds.has(node.data.id) && !node.data.parent;
+        const isParentContainer = parentIds.has(node.data.id);
         const nodeLabel = isParentContainer
           && node.data.type !== "prompt" ? (node.data.label ?? node.data.headerTitle ?? "Container")
           : undefined;
@@ -912,6 +913,27 @@ const FlowView = ({ nodes, edges }: FlowViewProps) => {
 
   const handleContainerSelect = useCallback(
     (id: string, modifiers?: import("../types").NodeSelectionModifiers) => {
+      if (selectedEdgeIdRef.current) {
+        setSelectedEdgeId(null);
+        callbacks.onEdgeDeselect?.();
+      }
+      if (isMultiSelectModeRef.current) {
+        const current = selectedNodeIdsRef.current;
+        const isAlreadySelected = current.includes(id);
+        setSelectedNodeIds(
+          isAlreadySelected
+            ? current.filter((selectedId) => selectedId !== id)
+            : [...current, id],
+        );
+        if (isAlreadySelected) callbacks.onNodeDeselect?.();
+        else
+          callbacks.onNodeSelect?.(
+            id,
+            nodeByIdRef.current.get(id)?.data ?? { id },
+            modifiers,
+          );
+        return;
+      }
       setSelectedNodeIds([id]);
       callbacks.onNodeSelect?.(
         id,
