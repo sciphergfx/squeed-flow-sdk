@@ -2089,7 +2089,7 @@ function NodeFormFields({
     { type?: { kind?: string; additionalProperties?: unknown } } | undefined
   >;
   // Workflow steps place JSON fields inline; diagram objects keep child data on their node.
-  const workflowStep = /^(WorkflowEditor|Step)/.test(
+  const workflowStep = /^(Workflow|WorkflowEditor|Step)/.test(
     String(structured?.sourceBindings[nodeAddress]?.type ?? ""),
   );
   const inlineSlots = slots

@@ -202,7 +202,7 @@ export function projectStructuredForms(
     depth: number,
     generated = false,
   ) => {
-    const workflowStepOwner = /^(WorkflowEditor|Step)/.test(
+    const workflowStepOwner = /^(Workflow|WorkflowEditor|Step)/.test(
       String(baseBindings[owner]?.type ?? ""),
     );
     if (depth > 24 || result.containers.size > 512)
