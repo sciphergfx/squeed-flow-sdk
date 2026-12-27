@@ -81,11 +81,22 @@ export function resolveStateForm(
   };
 }
 
+const CONDITION_OPERATORS = new Set([
+  "$eq",
+  "$ne",
+  "$gt",
+  "$gte",
+  "$lt",
+  "$lte",
+  "$in",
+  "$exists",
+]);
+
 function assertPlainState(value: unknown): void {
   if (!value || typeof value !== "object") return;
   for (const [key, child] of Object.entries(value)) {
     if (
-      key.startsWith("$") ||
+      (key.startsWith("$") && !CONDITION_OPERATORS.has(key)) ||
       ["__proto__", "prototype", "constructor"].includes(key)
     )
       throw new Error(
