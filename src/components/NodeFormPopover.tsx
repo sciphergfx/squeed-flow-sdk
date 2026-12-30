@@ -15,11 +15,12 @@ import { getInteractionSurface } from "../theme/interactionShadow";
 import { useCustomColors } from "../theme/useCustomColors";
 import { resolveStateForm } from "../utils/formState";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
-import { ToolbarCloseButton, ToolbarIconButton, TooltipPortalContext } from "./toolbarControls";
+import { ToolbarIconButton, TooltipPortalContext } from "./toolbarControls";
 import {
   PiArrowLeft,
   PiArrowsInLineVertical,
   PiArrowsOutLineVertical,
+  PiXLight,
 } from "react-icons/pi";
 import { EditableLabel } from "../nodes/EditableLabel";
 
@@ -123,7 +124,7 @@ export function NodeFormPopover({
   maxWidth?: number;
 }) {
   const { background, border, colorText } = useCustomColors();
-  const { colorMode, config } = useFlowDiagramContext();
+  const { colorMode, config, themeColor } = useFlowDiagramContext();
   const [editingLabel, setEditingLabel] = useState(false);
   const sizeKey = `squeed:form-size:${nodeAddress}`;
   const [expanded, setExpanded] = useState(() => {
@@ -248,8 +249,16 @@ export function NodeFormPopover({
                       onEditEnd={() => setEditingLabel(false)}
                     />
                   </div>
-                  <ToolbarCloseButton
+                  <ToolbarIconButton
                     aria-label="Close node configuration"
+                    title="Close"
+                    size="sm"
+                    variant="plain"
+                    bg="transparent"
+                    _hover={{ bg: "transparent", color: themeColor }}
+                    color={themeColor}
+                    focusRingColor={themeColor}
+                    icon={<PiXLight size={20} aria-hidden="true" />}
                     onClick={() => dialog.current?.close()}
                   />
                 </div>

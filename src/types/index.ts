@@ -592,6 +592,8 @@ export interface FlowDiagramProps {
   config?: FlowDiagramConfig;
   /** Event callbacks */
   callbacks?: FlowDiagramCallbacks;
+  /** Keep diagram data and controls mounted without rendering the canvas. */
+  showCanvas?: boolean;
   showBottomBar?: boolean;
   /** Custom controls rendered inside the diagram and form providers, even when showBottomBar is false. */
   children?: React.ReactNode;

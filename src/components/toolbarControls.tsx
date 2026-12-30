@@ -14,6 +14,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent as ReactFocusEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 import { PiCaretUp, PiCheck, PiXLight } from "react-icons/pi";
@@ -42,11 +44,23 @@ export function ToolbarTooltip({
 }) {
   const portalContainer = useContext(TooltipPortalContext);
   const { background, border, colorText } = useCustomColors();
-  const child = children as React.ReactElement<{ title?: string }>;
+  const [open, setOpen] = useState(false);
+  const child = children as React.ReactElement<{
+    title?: string;
+    onClick?: (event: ReactMouseEvent<HTMLElement>) => void;
+    onBlur?: (event: ReactFocusEvent<HTMLElement>) => void;
+  }>;
   const trigger = cloneElement(child, {
-    title:
-      child.props.title ??
-      (typeof label === "string" ? label : undefined),
+    title: child.props.title ?? (typeof label === "string" ? label : undefined),
+    onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      child.props.onClick?.(event);
+      const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+      setOpen((current) => (child.props.onClick ? false : touch ? !current : false));
+    },
+    onBlur: (event: ReactFocusEvent<HTMLElement>) => {
+      child.props.onBlur?.(event);
+      setOpen(false);
+    },
   });
   if (!Tooltip.Root) {
     const LegacyTooltip = Tooltip as unknown as React.ComponentType<{
@@ -69,7 +83,7 @@ export function ToolbarTooltip({
   }
 
   return (
-    <Tooltip.Root interactive={interactive} positioning={{ placement: "top" }}>
+    <Tooltip.Root open={open} onOpenChange={(details) => setOpen(details.open)} interactive={interactive} positioning={{ placement: "top" }}>
       <Tooltip.Trigger asChild>{trigger}</Tooltip.Trigger>
       <Portal container={portalContainer}>
         <Tooltip.Positioner zIndex={10000}>
