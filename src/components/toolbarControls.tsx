@@ -82,15 +82,8 @@ export function ToolbarTooltip({
     );
   }
 
-  const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
   return (
-    <Tooltip.Root
-      {...(touch
-        ? { open, onOpenChange: (details) => setOpen(details.open) }
-        : {})}
-      interactive={interactive}
-      positioning={{ placement: "top" }}
-    >
+    <Tooltip.Root open={open} onOpenChange={(details) => setOpen(details.open)} interactive={interactive} positioning={{ placement: "top" }}>
       <Tooltip.Trigger asChild>{trigger}</Tooltip.Trigger>
       <Portal container={portalContainer}>
         <Tooltip.Positioner zIndex={10000}>
@@ -414,4 +407,381 @@ export function ToolbarSelect({
             open ? close() : show();
           }}
           onKeyDown={(event) => {
-            if (["ArrowDown", "Arrow
+            if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+              event.preventDefault();
+              show();
+            }
+          }}
+        >
+          {icon ?? (
+            <>
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {options.find((option) => option.value === value)?.label ??
+                  value}
+              </span>
+              <PiCaretUp size={16} style={{ flexShrink: 0 }} />
+            </>
+          )}
+        </chakra.button>
+      </ToolbarTooltip>
+      <chakra.div
+        ref={menu}
+        id={id}
+        data-flow-select-pinned={pinned ? "" : undefined}
+        data-flow-floating-panel={draggable && pinned ? "" : undefined}
+        role={popupContent ? "dialog" : "listbox"}
+        aria-label={label}
+        position="fixed"
+        m={0}
+        p={2}
+        minW="180px"
+        maxW="min(360px, calc(100vw - 24px))"
+        gridTemplateColumns={
+          footer && popupContent ? "minmax(0, 1fr)" : undefined
+        }
+        gridTemplateRows={
+          footer && popupContent
+            ? `${draggable && pinned ? "auto " : ""}minmax(0, 1fr) auto`
+            : undefined
+        }
+        overflowY={footer && popupContent ? "hidden" : "auto"}
+        bg={background}
+        color={colorText}
+        borderRadius="30px"
+        css={{
+          "&:popover-open": {
+            display: footer && popupContent ? "grid" : undefined,
+          },
+          scrollbarWidth: "none",
+          "&::-webkit-scrollbar": { display: "none" },
+          '& [role="option"]': menuItemCorners,
+          '& details [role="option"]:first-child': {
+            borderTopLeftRadius: "4px",
+            borderTopRightRadius: "4px",
+          },
+          ...getInteractionSurface(
+            surface,
+            `var(--chakra-colors-${(dark ? border : "gray.300").replace(".", "-")})`,
+          ),
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.target instanceof HTMLInputElement &&
+            !["Escape", "ArrowDown", "ArrowUp"].includes(event.key)
+          )
+            return;
+          if (popupContent && !["Escape", "Tab"].includes(event.key)) return;
+          const items = [
+            ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+              '[role="option"]:not(:disabled), [data-flow-menu-action]:not(:disabled)',
+            ),
+          ];
+          const index = items.indexOf(
+            document.activeElement as HTMLButtonElement,
+          );
+          if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? items.length - 1
+                  : (index +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      items.length) %
+                    items.length;
+            items[next]?.focus();
+          } else if (event.key === "Escape" || event.key === "Tab") {
+            if (event.key === "Tab" && pinned) return;
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+            close();
+            trigger.current?.focus();
+          } else if (event.key.length === 1 && event.key !== " ") {
+            items
+              .find(
+                (item, itemIndex) =>
+                  itemIndex > index &&
+                  item.textContent
+                    ?.toLowerCase()
+                    .startsWith(event.key.toLowerCase()),
+              )
+              ?.focus();
+          }
+        }}
+      >
+        {draggable && pinned && <PanelDragHandle label={label} />}
+        {popupContent ?? (
+          <>
+            {searchable && (
+              <chakra.div
+                position="sticky"
+                top={0}
+                zIndex={2}
+                bg={background}
+                mb={2}
+              >
+                <chakra.div
+                  position="absolute"
+                  left={3}
+                  top="50%"
+                  transform="translateY(-50%)"
+                  color={dark ? "gray.400" : "gray.500"}
+                  pointerEvents="none"
+                >
+                  <FiSearch size={14} />
+                </chakra.div>
+                <chakra.input
+                  type="search"
+                  aria-label={`Filter ${label}`}
+                  placeholder="Search..."
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  pl={9}
+                  style={{ paddingLeft: 36 }}
+                  pr={3}
+                  py={2}
+                  w="100%"
+                  fontSize="sm"
+                  border="1px solid"
+                  borderColor={dark ? "gray.800" : "gray.200"}
+                  borderRadius="4px"
+                  bg={dark ? "gray.700" : "white"}
+                  color={colorText}
+                  _focus={{ outline: "none", boxShadow: "none" }}
+                  _placeholder={{ color: dark ? "gray.400" : "gray.500" }}
+                />
+              </chakra.div>
+            )}
+            {visible.length ? (
+              visible.map((option, index) => (
+                <Fragment key={option.value}>
+                  {option.group &&
+                    option.group !== visible[index - 1]?.group && (
+                      <chakra.div
+                        role="presentation"
+                        px={3}
+                        pt={index ? 3 : 0}
+                        pb={1}
+                        fontSize="11px"
+                        fontWeight={600}
+                        letterSpacing="0.08em"
+                        textTransform="uppercase"
+                        opacity={0.55}
+                      >
+                        {option.group}
+                      </chakra.div>
+                    )}
+                  <chakra.button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={option.value === value}
+                    disabled={option.disabled}
+                    tabIndex={-1}
+                    display="flex"
+                    alignItems="center"
+                    gap={3}
+                    px={3}
+                    py={2}
+                    w="100%"
+                    fontSize="sm"
+                    textAlign="left"
+                    bg="transparent"
+                    color={colorText}
+                    title={option.description}
+                    _hover={{ bg: dark ? "whiteAlpha.100" : "blackAlpha.50" }}
+                    _focusVisible={{
+                      bg: dark ? "whiteAlpha.100" : "blackAlpha.50",
+                    }}
+                    {...(divided && {
+                      _notLast: {
+                        borderBottom: "1px solid",
+                        borderColor: dark ? "whiteAlpha.100" : "blackAlpha.100",
+                      },
+                    })}
+                    onClick={() => {
+                      if (!pinned) {
+                        close();
+                        trigger.current?.focus();
+                      }
+                      onValueChange(option.value);
+                    }}
+                  >
+                    {option.icon && (
+                      <span
+                        aria-hidden="true"
+                        style={{ display: "flex", flexShrink: 0 }}
+                      >
+                        <DynamicIcon
+                          name={option.icon}
+                          size={isIconImage(option.icon) ? 32 : 18}
+                          style={{ objectFit: "cover", borderRadius: "50%" }}
+                        />
+                      </span>
+                    )}
+                    <span
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 1,
+                        minWidth: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <span style={{ flexShrink: 0 }}>{option.label}</span>
+                        {option.badge && (
+                          <span
+                            data-option-badge=""
+                            style={{
+                              flexShrink: 0,
+                              fontSize: 10,
+                              lineHeight: 1.4,
+                              padding: "1px 6px",
+                              borderRadius: 999,
+                              border: "1px solid currentColor",
+                              opacity: 0.8,
+                              textTransform: "uppercase",
+                              letterSpacing: "0.04em",
+                            }}
+                          >
+                            {option.badge}
+                          </span>
+                        )}
+                      </span>
+                      {option.description && (
+                        <span
+                          style={{
+                            display: "block",
+                            maxWidth: "100%",
+                            minWidth: 0,
+                            opacity: 0.55,
+                            fontSize: 11,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {option.description}
+                        </span>
+                      )}
+                    </span>
+                    <PiCheck
+                      size={16}
+                      color={`var(--chakra-colors-${colorText.replace(".", "-")})`}
+                      aria-hidden="true"
+                      style={{
+                        flexShrink: 0,
+                        visibility:
+                          option.value === value ? "visible" : "hidden",
+                      }}
+                    />
+                  </chakra.button>
+                </Fragment>
+              ))
+            ) : (
+              <chakra.div px={3} py={2} fontSize="sm" opacity={0.55}>
+                No matches
+              </chakra.div>
+            )}
+          </>
+        )}
+        {footer}
+      </chakra.div>
+    </>
+  );
+}
+
+export const menuItemCorners = {
+  borderRadius: "4px",
+  "&:first-child": {
+    borderTopLeftRadius: "22px",
+    borderTopRightRadius: "22px",
+  },
+  "&:last-child": {
+    borderBottomLeftRadius: "22px",
+    borderBottomRightRadius: "22px",
+  },
+};
+
+export const ToolbarIconButton = forwardRef<
+  HTMLButtonElement,
+  React.ComponentProps<typeof IconButton> & {
+    icon: React.ReactElement;
+    rememberAction?: boolean;
+  }
+>(function ToolbarIconButtonImpl(
+  { icon, rememberAction = true, ...props },
+  ref,
+) {
+  const { colorMode } = useFlowDiagramContext();
+  const recentProps = Object.fromEntries(
+    Object.entries(props).filter(
+      ([key]) =>
+        key !== "id" &&
+        key !== "aria-describedby" &&
+        !key.startsWith("data-") &&
+        !/^on(Pointer|Mouse|Focus|Blur)/.test(key),
+    ),
+  );
+  const remember = useRecentToolbarAction(
+    <ToolbarTooltip
+      label={props.title ?? props["aria-label"] ?? "Last used action"}
+    >
+      <ToolbarIconButton {...recentProps} icon={icon} />
+    </ToolbarTooltip>,
+    rememberAction && !!props.onClick,
+  );
+  return (
+    <IconButton
+      ref={ref}
+      _hover={{ bg: colorMode === "dark" ? "whiteAlpha.100" : "blackAlpha.50" }}
+      title={props.title ?? props["aria-label"]}
+      {...props}
+      onClick={(event) => {
+        remember();
+        props.onClick?.(event);
+      }}
+    >
+      {icon}
+    </IconButton>
+  );
+});
+
+export const ToolbarCloseButton = forwardRef<
+  HTMLButtonElement,
+  Omit<React.ComponentProps<typeof IconButton>, "children">
+>(function ToolbarCloseButton(props, ref) {
+  const { themeColor } = useFlowDiagramContext();
+  return (
+    <ToolbarTooltip label="Close">
+      <ToolbarIconButton
+        ref={ref}
+        size="sm"
+        variant="plain"
+        bg="transparent"
+        _hover={{ bg: "transparent", color: themeColor }}
+        color={themeColor}
+        focusRingColor={themeColor}
+        {...props}
+        aria-label={props["aria-label"] ?? "Close selection tools"}
+        icon={<PiXLight size={20} aria-hidden="true" />}
+      />
+    </ToolbarTooltip>
+  );
+});
