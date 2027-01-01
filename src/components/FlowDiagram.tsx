@@ -111,7 +111,7 @@ export function FlowDiagram({
       >
         {prepared && (
           <FlowDiagramContent
-            {...(pending && props.showCanvas !== false && prepared.showCanvas !== false ? prepared : props)}
+            {...props}
             config={props.config}
             className={undefined}
             style={undefined}
