@@ -124,6 +124,9 @@ export function NodeFormPopover({
   maxWidth?: number;
 }) {
   const { background, border, colorText } = useCustomColors();
+  // themeColor is the diagram's configured accent color (config.themeColor).
+  // It is used here to tint the close button's icon, hover state, and focus
+  // ring so the popover's controls match the rest of the diagram chrome.
   const { colorMode, config, themeColor } = useFlowDiagramContext();
   const [editingLabel, setEditingLabel] = useState(false);
   const sizeKey = `squeed:form-size:${nodeAddress}`;
