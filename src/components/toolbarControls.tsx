@@ -50,10 +50,14 @@ export function ToolbarTooltip({
     onClick?: (event: ReactMouseEvent<HTMLElement>) => void;
     onBlur?: (event: ReactFocusEvent<HTMLElement>) => void;
   }>;
+  // Wrap the trigger so the tooltip can control its open state while still
+  // forwarding the child's own handlers and native title fallback.
   const trigger = cloneElement(child, {
     title: child.props.title ?? (typeof label === "string" ? label : undefined),
     onClick: (event: ReactMouseEvent<HTMLElement>) => {
       child.props.onClick?.(event);
+      // Touch devices have no hover, so tapping toggles the tooltip; actions
+      // with their own click handler close it instead of toggling.
       const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
       setOpen((current) => (child.props.onClick ? false : touch ? !current : false));
     },
@@ -62,6 +66,8 @@ export function ToolbarTooltip({
       setOpen(false);
     },
   });
+  // Chakra v2 exposes Tooltip as a component rather than a namespace; fall
+  // back to that legacy API when the v3 Tooltip.Root parts are unavailable.
   if (!Tooltip.Root) {
     const LegacyTooltip = Tooltip as unknown as React.ComponentType<{
       label: string;
@@ -82,6 +88,8 @@ export function ToolbarTooltip({
     );
   }
 
+  // Chakra v3 tooltip: render the content in a portal so it escapes clipped
+  // containers, and style it with the diagram's custom colors.
   return (
     <Tooltip.Root open={open} onOpenChange={(details) => setOpen(details.open)} interactive={interactive} positioning={{ placement: "top" }}>
       <Tooltip.Trigger asChild>{trigger}</Tooltip.Trigger>
