@@ -18,8 +18,8 @@ import { useFlowDiagramContext } from "./FlowDiagramContext";
 import { ToolbarIconButton, TooltipPortalContext } from "./toolbarControls";
 import {
   PiArrowLeft,
-  PiArrowsInLineVertical,
-  PiArrowsOutLineVertical,
+  PiCornersIn,
+  PiCornersOut,
   PiXLight,
 } from "react-icons/pi";
 import { EditableLabel } from "../nodes/EditableLabel";
@@ -202,7 +202,7 @@ export function NodeFormPopover({
               boxSizing: "border-box",
               maxWidth: maxWidth ? `${maxWidth}px` : "calc(100vw - 40px)",
               maxHeight: "calc(100dvh - 114px)",
-              height: expanded ? "min(560px, calc(100dvh - 114px))" : height,
+              height,
               overflow: "hidden",
               borderRadius: 30,
               background: surface,
@@ -295,9 +295,9 @@ export function NodeFormPopover({
                     title={expanded ? "Collapse form" : "Expand form"}
                     icon={
                       expanded ? (
-                        <PiArrowsInLineVertical size={18} />
+                        <PiCornersIn size={18} />
                       ) : (
-                        <PiArrowsOutLineVertical size={18} />
+                        <PiCornersOut size={18} />
                       )
                     }
                     size="sm"
