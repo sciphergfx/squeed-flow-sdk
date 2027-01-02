@@ -210,6 +210,7 @@ export function EditableContent({
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
           event.preventDefault();
           commit();
+          if (onSubmit && format === "markdown" && !event.repeat && draft.trim()) onSubmit(draft);
         }
         if (event.key === "Escape") {
           committedRef.current = true;

@@ -111,7 +111,7 @@ export function FlowDiagram({
       >
         {prepared && (
           <FlowDiagramContent
-            {...(pending ? prepared : props)}
+            {...props}
             config={props.config}
             className={undefined}
             style={undefined}
@@ -154,6 +154,7 @@ function FlowDiagramContent({
   callbacks = {},
   className,
   style,
+  showCanvas = true,
   showBottomBar = true,
   children,
 }: FlowDiagramProps) {
@@ -627,7 +628,7 @@ function FlowDiagramContent({
             },
           }}
         >
-          <FlowView nodes={resolvedNodes} edges={resolvedEdges} />
+          {showCanvas && <FlowView nodes={resolvedNodes} edges={resolvedEdges} />}
           {showBottomBar && <BottomBar />}
           {children}
         </Box>

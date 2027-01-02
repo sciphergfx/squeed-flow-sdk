@@ -14,6 +14,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent as ReactFocusEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 import { PiCaretUp, PiCheck, PiXLight } from "react-icons/pi";
@@ -42,12 +44,30 @@ export function ToolbarTooltip({
 }) {
   const portalContainer = useContext(TooltipPortalContext);
   const { background, border, colorText } = useCustomColors();
-  const child = children as React.ReactElement<{ title?: string }>;
+  const [open, setOpen] = useState(false);
+  const child = children as React.ReactElement<{
+    title?: string;
+    onClick?: (event: ReactMouseEvent<HTMLElement>) => void;
+    onBlur?: (event: ReactFocusEvent<HTMLElement>) => void;
+  }>;
+  // Wrap the trigger so the tooltip can control its open state while still
+  // forwarding the child's own handlers and native title fallback.
   const trigger = cloneElement(child, {
-    title:
-      child.props.title ??
-      (typeof label === "string" ? label : undefined),
+    title: child.props.title ?? (typeof label === "string" ? label : undefined),
+    onClick: (event: ReactMouseEvent<HTMLElement>) => {
+      child.props.onClick?.(event);
+      // Touch devices have no hover, so tapping toggles the tooltip; actions
+      // with their own click handler close it instead of toggling.
+      const touch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+      setOpen((current) => (child.props.onClick ? false : touch ? !current : false));
+    },
+    onBlur: (event: ReactFocusEvent<HTMLElement>) => {
+      child.props.onBlur?.(event);
+      setOpen(false);
+    },
   });
+  // Chakra v2 exposes Tooltip as a component rather than a namespace; fall
+  // back to that legacy API when the v3 Tooltip.Root parts are unavailable.
   if (!Tooltip.Root) {
     const LegacyTooltip = Tooltip as unknown as React.ComponentType<{
       label: string;
@@ -68,8 +88,10 @@ export function ToolbarTooltip({
     );
   }
 
+  // Chakra v3 tooltip: render the content in a portal so it escapes clipped
+  // containers, and style it with the diagram's custom colors.
   return (
-    <Tooltip.Root interactive={interactive} positioning={{ placement: "top" }}>
+    <Tooltip.Root open={open} onOpenChange={(details) => setOpen(details.open)} interactive={interactive} positioning={{ placement: "top" }}>
       <Tooltip.Trigger asChild>{trigger}</Tooltip.Trigger>
       <Portal container={portalContainer}>
         <Tooltip.Positioner zIndex={10000}>

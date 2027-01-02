@@ -15,11 +15,12 @@ import { getInteractionSurface } from "../theme/interactionShadow";
 import { useCustomColors } from "../theme/useCustomColors";
 import { resolveStateForm } from "../utils/formState";
 import { useFlowDiagramContext } from "./FlowDiagramContext";
-import { ToolbarCloseButton, ToolbarIconButton, TooltipPortalContext } from "./toolbarControls";
+import { ToolbarIconButton, TooltipPortalContext } from "./toolbarControls";
 import {
   PiArrowLeft,
-  PiArrowsInLineVertical,
-  PiArrowsOutLineVertical,
+  PiCornersIn,
+  PiCornersOut,
+  PiXLight,
 } from "react-icons/pi";
 import { EditableLabel } from "../nodes/EditableLabel";
 
@@ -123,7 +124,10 @@ export function NodeFormPopover({
   maxWidth?: number;
 }) {
   const { background, border, colorText } = useCustomColors();
-  const { colorMode, config } = useFlowDiagramContext();
+  // themeColor is the diagram's configured accent color (config.themeColor).
+  // It is used here to tint the close button's icon, hover state, and focus
+  // ring so the popover's controls match the rest of the diagram chrome.
+  const { colorMode, config, themeColor } = useFlowDiagramContext();
   const [editingLabel, setEditingLabel] = useState(false);
   const sizeKey = `squeed:form-size:${nodeAddress}`;
   const [expanded, setExpanded] = useState(() => {
@@ -198,7 +202,7 @@ export function NodeFormPopover({
               boxSizing: "border-box",
               maxWidth: maxWidth ? `${maxWidth}px` : "calc(100vw - 40px)",
               maxHeight: "calc(100dvh - 114px)",
-              height: expanded ? "min(560px, calc(100dvh - 114px))" : height,
+              height,
               overflow: "hidden",
               borderRadius: 30,
               background: surface,
@@ -248,8 +252,16 @@ export function NodeFormPopover({
                       onEditEnd={() => setEditingLabel(false)}
                     />
                   </div>
-                  <ToolbarCloseButton
+                  <ToolbarIconButton
                     aria-label="Close node configuration"
+                    title="Close"
+                    size="sm"
+                    variant="plain"
+                    bg="transparent"
+                    _hover={{ bg: "transparent", color: themeColor }}
+                    color={themeColor}
+                    focusRingColor={themeColor}
+                    icon={<PiXLight size={20} aria-hidden="true" />}
                     onClick={() => dialog.current?.close()}
                   />
                 </div>
@@ -283,9 +295,9 @@ export function NodeFormPopover({
                     title={expanded ? "Collapse form" : "Expand form"}
                     icon={
                       expanded ? (
-                        <PiArrowsInLineVertical size={18} />
+                        <PiCornersIn size={18} />
                       ) : (
-                        <PiArrowsOutLineVertical size={18} />
+                        <PiCornersOut size={18} />
                       )
                     }
                     size="sm"

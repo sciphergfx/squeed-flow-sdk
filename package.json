@@ -1,7 +1,7 @@
 {
   "name": "@squeed/flow-sdk",
-  "version": "2.4.0",
-  "description": "Standalone React component for rendering interactive flow diagrams using JSON",
+  "version": "2.4.2",
+  "description": "Standalone React component for rendering interactive flow diagrams using JSON.",
   "license": "MIT",
   "author": "seyi ogunbowale",
   "repository": {

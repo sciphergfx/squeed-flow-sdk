@@ -1008,6 +1008,10 @@ function Field({
     failure || control === "select" ? undefined : isEqual,
   );
   // A link made before the first run gains rows once its output is known.
+  const selectedIndex =
+    control === "select"
+      ? (options?.findIndex((option) => Object.is(option.value, selection)) ?? -1)
+      : -1;
   const selectedBinding =
     typeof selection === "string" &&
     selection.includes("{{") &&
@@ -1465,23 +1469,21 @@ function Field({
             disabled={disabled || loading || !!remote?.error}
             labelCase="preserve"
             filterable
-            value={String(
-              options?.findIndex((option) =>
-                Object.is(option.value, selection),
-              ) ?? -1,
-            )}
+            value={String(selectedIndex)}
             onValueChange={(next) => {
               const option = options?.[Number(next)];
               if (option) choose(option.value);
             }}
           >
-            <option value={-1} disabled>
-              {value !== undefined && value !== ""
-                ? /^resource_|%5B%22/.test(String(value))
-                  ? "Bound configuration"
-                  : String(value)
-                : placeholder}
-            </option>
+            {selectedIndex === -1 && (
+              <option value={-1} disabled>
+                {value !== undefined && value !== ""
+                  ? /^resource_|%5B%22/.test(String(value))
+                    ? "Bound configuration"
+                    : String(value)
+                  : placeholder}
+              </option>
+            )}
             {options?.map((option, index) => (
               <option
                 key={index}
